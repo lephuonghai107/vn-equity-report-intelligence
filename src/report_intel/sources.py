@@ -49,7 +49,7 @@ def strip_accents(text: str) -> str:
 
 def norm(text: str) -> str:
     """Chuẩn hóa để khớp từ khóa: bỏ dấu, thường hóa, gộp khoảng trắng."""
-    return re.sub(r"\s+", " ", strip_accents(text or "").lower()).strip()
+    return re.sub(r"\s+", " ", re.sub(r"[-_/]+", " ", strip_accents(text or "").lower())).strip()
 
 
 def slugify(text: str, max_len: int = 80) -> str:
@@ -188,7 +188,7 @@ def resolve_sector_ids(tokens: Sequence[str], sectors: Sequence[Sector]) -> List
 # -------------------------------------------------------------- phân loại
 _CATEGORY_RULES: List[Tuple[str, Tuple[str, ...]]] = [
     ("technical", ("phan tich ky thuat", "technical analysis", "technical report",
-                   "tin hieu ky thuat", "diem nhan ky thuat")),
+                   "tin hieu ky thuat", "diem nhan ky thuat", "technical view")),
     ("macro", ("vi mo", "macro", "kinh te vi mo", "lam phat", "lai suat dieu hanh",
                "gdp", "cpi", "ty gia")),
     ("strategy", ("chien luoc", "strategy", "outlook", "trien vong thi truong",
@@ -260,6 +260,16 @@ _JUNK_KEYS = ("login", "dang nhap", "sign in", "tuyen dung", "career", "dieu kho
               "terms", "privacy", "bao mat", "lien he", "contact", "gioi thieu",
               "about", "faq", "huong dan", "mo tai khoan", "register", "dang ky",
               "forgot", "quen mat khau", "logout", "facebook.com", "youtube.com",
+              # Điều hướng/dữ liệu, không phải báo cáo phân tích (rút từ dry-run Vietstock 29/12):
+              "bao cao tai chinh", "bao cao thuong nien", "bao cao quan tri",
+              "/nganh/", "/tai-lieu/", "/truy-xuat-du-lieu/", "/vi-mo/",
+              "ban do nganh", "ban do thi truong", "dichvu.", "phan nganh",
+              "phuong phap luan", "/chi-so-nganh", "bao cao phan tich ve lao",
+              "/lich-su-kien", "/doanh-nghiep-a-z", "/chu-de/", "/chung-khoan-phai-sinh/",
+              "so-sanh-gia-co-phieu", "thong-ke-giao-dich", "ho-so-doanh-nghiep",
+              "lanh-dao-doanh-nghiep", "/doanh-nghiep.htm", "/doanh-nghiep.chn",
+              "du-lieu-doanh-nghiep", "/thi-truong.chn", "kinh-te-nganh.htm",
+              "cong bo thong tin", "doanh nghiep a-z", "languageid=2",
               "linkedin.com", "zalo", "telegram", "mailto:", "tel:", "javascript:")
 
 
@@ -315,14 +325,29 @@ def extract_links(html: str, base_url: str) -> Tuple[List[Tuple[str, str]], List
         if parsed.scheme not in ("http", "https"):
             continue
         hay = norm(f"{text} {unquote(url)}")
-        if any(k in hay for k in _JUNK_KEYS):
+        if any(k in hay or k in url.lower() for k in _JUNK_KEYS):
             continue
+        if re.match(r"^/[a-z0-9-]{40,}-\d{10,}\.chn$", parsed.path.lower()):
+            continue  # bài tin tức, không phải trang chi tiết báo cáo
         path = parsed.path.lower()
         if path.endswith(FILE_EXTS):
             files.setdefault(url, text)
         elif any(k in hay for k in _DETAIL_KEYS):
             details.setdefault(url, text)
     return sorted(files.items()), sorted(details.items())
+
+
+def detail_score(url: str) -> int:
+    """Trang chi tiết báo cáo thật (CafeF /du-lieu/report/, Vietstock /bao-cao-phan-tich/<id>/)
+    phải đi trước link điều hướng, nếu không ngân sách trang bị ăn hết."""
+    path = unquote(urlparse(url).path.lower())
+    if "/du-lieu/report/" in path or re.search(r"/bao-cao-phan-tich/\d+/", path):
+        return 3
+    if any(k in path for k in ("bao-cao-nganh", "bao-cao-doanh-nghiep", "bao-cao-chuyen-de")):
+        return 2
+    if "bao-cao" in path or "research" in path:
+        return 1
+    return 0
 
 
 def domain_allowed(url: str, allowed_domains: Sequence[str]) -> bool:
@@ -693,6 +718,7 @@ def crawl_source(source: Source, filters: Optional[CrawlFilters] = None, *,
     visited = set()
     seed_urls = {seed.url for seed in source.seeds}
     pagination_done = set()
+    retried_seeds = set()
     for seed in source.seeds:
         queue.append((seed.url, 0, seed.category))
 
@@ -701,7 +727,10 @@ def crawl_source(source: Source, filters: Optional[CrawlFilters] = None, *,
             candidates[cand.key] = cand
 
     try:
-        if discovery:
+        if discovery and source.adapter == "legacy_core":
+            log("  [discovery] nguồn legacy_core: bỏ qua sitemap/wp-json, "
+                "đi thẳng từ seed listing (lõi cũ `download` là đường chính).")
+        elif discovery:
             for url in discover_sitemap_urls(client, source, log):
                 if url.lower().split("?")[0].endswith(FILE_EXTS):
                     add_candidate(_make_candidate(source, "", "", url, "all", sectors))
@@ -726,6 +755,12 @@ def crawl_source(source: Source, filters: Optional[CrawlFilters] = None, *,
             except RateLimited:
                 raise
             except Exception as exc:
+                if url in seed_urls and url not in retried_seeds:
+                    retried_seeds.add(url)
+                    visited.discard(url)
+                    queue.appendleft((url, depth, hint))
+                    log(f"  [thử lại seed 1 lần] {url}: {exc}")
+                    continue
                 summary["errors"] += 1
                 log(f"  [lỗi] {url}: {exc}")
                 continue
@@ -747,7 +782,8 @@ def crawl_source(source: Source, filters: Optional[CrawlFilters] = None, *,
                     add_candidate(_make_candidate(source, title, url, file_url, hint, sectors))
                 else:
                     log(f"  [ngoài allowed_domains] bỏ file {file_url}")
-            for detail_url, text in detail_links:
+            for detail_url, text in sorted(detail_links,
+                                           key=lambda x: -detail_score(x[0])):
                 if not domain_allowed(detail_url, source.allowed_domains):
                     continue
                 add_candidate(_make_candidate(source, text, detail_url, "", hint, sectors))
@@ -766,7 +802,11 @@ def crawl_source(source: Source, filters: Optional[CrawlFilters] = None, *,
         log(f"  [DỪNG NGUỒN] {exc}. Tôn trọng giới hạn tốc độ, không thử lại dồn dập.")
 
     # Ưu tiên ứng viên có file trực tiếp, rồi tới trang chi tiết.
-    ordered = sorted(candidates.values(), key=lambda c: (not c.file_url, c.title))
+    ordered = sorted(candidates.values(),
+                     key=lambda c: (not c.file_url, -detail_score(c.detail_url), c.title))
+    detail_with_file = {c.detail_url for c in ordered if c.file_url and c.detail_url}
+    ordered = [c for c in ordered
+               if c.file_url or c.detail_url not in detail_with_file]
     taken = 0
     for cand in ordered:
         if taken >= max_reports:

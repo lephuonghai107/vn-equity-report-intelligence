@@ -632,7 +632,7 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--max-pages", type=int, default=10)
         p.add_argument("--dry-run", action="store_true", help="Chỉ liệt kê ứng viên, không tải")
         p.add_argument("--delay", type=float, default=0.0, help="0 = dùng delay của từng nguồn")
-        p.add_argument("--timeout", type=float, default=15.0)
+        p.add_argument("--timeout", type=float, default=30.0)
         p.add_argument("--no-discovery", action="store_true",
                        help="Bỏ qua sitemap.xml/wp-json, chỉ đi từ seed")
 

@@ -76,3 +76,18 @@ tuyệt đối không vượt đăng nhập/paywall/CAPTCHA.
 
 Kết quả trên là trạng thái từ mạng máy dựng tại thời điểm probe, không suy diễn
 về việc nguồn có/không có báo cáo công khai trên máy người dùng.
+
+
+## Dry-run thật CafeF + Vietstock (29/12/2026)
+
+`crawl --source cafef,vietstock --category company,industry --max-reports 20
+--max-pages 10 --dry-run` từ máy dựng: CafeF 10 trang, 20 ứng viên trang chi
+tiết báo cáo thật (doanh nghiệp HPG/DHC/G36/HSG/NKG/POW/REE/VPB..., ngành bán
+lẻ, tiêu dùng, xây dựng-thép) nhưng chưa lộ link file trực tiếp trong HTML —
+tải file CafeF vẫn đi đường lõi cũ `download` (Selenium/API). Vietstock bắt
+được link PDF trực tiếp báo cáo doanh nghiệp (G36, HPG, HSG, KBC, NKG...) và
+trang chi tiết báo cáo ngành (BĐS khu công nghiệp, điện, tiêu dùng bán lẻ,
+xây dựng-thép). Lần chạy đầu timeout 15 giây và link điều hướng ăn ngân sách
+trang; đã sửa: timeout mặc định 30 giây, thử lại seed 1 lần, bỏ discovery
+sitemap cho nguồn legacy_core, ưu tiên trang chi tiết báo cáo thật, lọc link
+điều hướng/tin tức/bản tiếng Anh trùng.

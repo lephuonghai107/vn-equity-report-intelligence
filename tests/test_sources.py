@@ -182,3 +182,15 @@ def test_magic_and_pagination():
     assert "https://x.vn/bao-cao?page=2" in urls
     assert "https://x.vn/bao-cao/page/2" in urls
     assert "https://x.vn/bao-cao/trang-2" in urls
+
+
+def test_extract_links_bo_dieu_huong_du_lieu():
+    html = """
+    <a href="/nganh/60-bat-dong-san.htm">Bất động sản - chi tiết ngành</a>
+    <a href="/tai-lieu/bao-cao-tai-chinh.htm">Báo cáo tài chính</a>
+    <a href="/bao-cao-phan-tich/123/dhc-cap-nhat.htm">DHC: Báo cáo cập nhật doanh nghiệp</a>
+    """
+    files, details = S.extract_links(html, "https://finance.vietstock.vn/bao-cao-phan-tich")
+    urls = [u for u, _ in details]
+    assert any("dhc-cap-nhat" in u for u in urls)
+    assert not any("/nganh/" in u or "bao-cao-tai-chinh" in u for u in urls)
