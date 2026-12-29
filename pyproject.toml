@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vn-equity-report-intelligence"
+version = "2.0.0"
+description = "Tu dong tai bao cao phan tich theo ma, trich xuat du lieu, hoc giong van, tao brief"
+requires-python = ">=3.10"
+dependencies = [
+  "requests>=2.31",
+  "beautifulsoup4>=4.12",
+  "lxml>=4.9",
+  "certifi>=2024.2",
+  "pypdf>=4.0",
+  "PyYAML>=6.0",
+  "openpyxl>=3.1",
+  "pandas>=2.0",
+]
+
+[project.scripts]
+report-intel = "report_intel.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

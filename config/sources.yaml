@@ -1,0 +1,666 @@
+# Registry nguồn crawl báo cáo phân tích doanh nghiệp + ngành (v2, 29/12/2026).
+# seed_status: legacy_core = lõi CafeF/Vietstock cũ; verified_seed = seed đã kiểm chứng;
+# candidate_seed = mới có trang chủ, chưa xác minh đường dẫn research (doctor sẽ probe).
+# access: public | login_maybe (chỉ crawl phần công khai, không vượt đăng nhập/paywall/CAPTCHA).
+# Thêm nguồn mới: copy một mục, đổi id/seed/allowed_domains rồi chạy `envs init`.
+sources:
+- id: cafef
+  name: CafeF
+  type: aggregator
+  adapter: legacy_core
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://cafef.vn/du-lieu/phan-tich-bao-cao/cap-nhat-doanh-nghiep-khuyen-nghi.chn
+    category: company
+  - url: https://cafef.vn/du-lieu/phan-tich-bao-cao.chn
+    category: industry
+  allowed_domains:
+  - cafef.vn
+  access: public
+  seed_status: legacy_core
+  delay_seconds: 1.0
+  enabled: true
+  notes: Lõi cũ (download) là đường chính cho báo cáo doanh nghiệp theo mã; seed ngành bổ sung cho crawl đa nguồn.
+    Không đổi hành vi lõi cũ.
+- id: vietstock
+  name: Vietstock
+  type: aggregator
+  adapter: legacy_core
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://finance.vietstock.vn/bao-cao-phan-tich/phan-tich-doanh-nghiep
+    category: company
+  allowed_domains:
+  - finance.vietstock.vn
+  - vietstock.vn
+  access: public
+  seed_status: legacy_core
+  delay_seconds: 1.0
+  enabled: true
+  notes: Lõi cũ (download) là đường chính; crawl đa nguồn dùng cùng seed để lấy thêm phân loại ngành/thị trường
+    nếu trang có liên kết.
+- id: ssi
+  name: SSI
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://www.ssi.com.vn/khach-hang-ca-nhan/bao-cao-cong-ty
+    category: company
+  allowed_domains:
+  - ssi.com.vn
+  - ftp2.ssi.com.vn
+  access: public
+  seed_status: verified_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: Trang báo cáo công ty công khai; file PDF nằm trên ftp2.ssi.com.vn (Analyst_Report/Company_Note và Sector
+    Report) nên domain này nằm trong allowed_domains.
+- id: vietcap
+  name: Vietcap
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://iq.vietcap.com.vn/coverage
+    category: company
+  - url: https://trading.vietcap.com.vn/iq/report-detail/vi/
+    category: company
+  allowed_domains:
+  - iq.vietcap.com.vn
+  - trading.vietcap.com.vn
+  - vietcap.com.vn
+  access: login_maybe
+  seed_status: verified_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Vietcap IQ có thể yêu cầu đăng nhập: chỉ crawl phần công khai, tuyệt đối không vượt đăng nhập. Doctor
+    sẽ cho biết phần nào mở công khai.'
+- id: mbs
+  name: MBS
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://www.mbs.com.vn/
+    category: all
+  allowed_domains:
+  - mbs.com.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: Đã thấy PDF công khai dạng mbs.com.vn/files/uploads/YYYY/MM/*.pdf nhưng chưa xác minh đường dẫn trang research/listing;
+    seed trang chủ + discovery (sitemap/link từ khóa) để tự tìm, cần doctor/probe xác nhận.
+- id: hsc
+  name: HSC
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://www.hsc.com.vn/vi/nghien-cuu-phan-tich-hsc
+    category: all
+  allowed_domains:
+  - hsc.com.vn
+  access: public
+  seed_status: verified_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: Trang nghiên cứu phân tích, có liên kết 'Xem các báo cáo phân tích tại đây'; crawl theo liên kết đó trong
+    giới hạn depth/pages.
+- id: tcbs
+  name: TCBS
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://www.tcbs.com.vn/
+    category: all
+  allowed_domains:
+  - tcbs.com.vn
+  access: login_maybe
+  seed_status: verified_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: Có trang 'Báo cáo phân tích' công khai, PDF ở wp-content/uploads/YYYY/MM/; phần TCAnalysis cần tài khoản
+    (login_maybe) — chỉ crawl phần công khai, không vượt đăng nhập.
+- id: vndirect
+  name: VNDIRECT
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://www.vndirect.com.vn/en/category/company-note
+    category: company
+  - url: https://www.vndirect.com.vn/en/category/industry
+    category: industry
+  allowed_domains:
+  - vndirect.com.vn
+  access: public
+  seed_status: verified_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: Category company-note đã kiểm chứng; seed category industry là candidate chưa xác minh, doctor/probe sẽ
+    xác nhận hoặc loại bỏ.
+- id: vcbs
+  name: VCBS
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://www.vietcombank.com.vn/vi-VN/KHCN/SPDV/Dau-tu/Bao-cao-phan-tich
+    category: all
+  allowed_domains:
+  - vietcombank.com.vn
+  access: public
+  seed_status: verified_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: Trang báo cáo phân tích trên vietcombank.com.vn với danh mục doanh nghiệp/ngành/thị trường/phái sinh/vĩ
+    mô.
+- id: phs
+  name: Phú Hưng Securities (PHS)
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://www.phs.vn/
+    category: all
+  allowed_domains:
+  - phs.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: Seed trang chủ candidate, chưa xác minh đường dẫn research; discovery tự tìm trang listing, doctor probe
+    trước khi crawl sâu.
+- id: bsc
+  name: BSC
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://bsc.com.vn/
+    category: all
+  allowed_domains:
+  - bsc.com.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: vdsc
+  name: Rồng Việt (VDSC)
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://vdsc.com.vn/
+    category: all
+  allowed_domains:
+  - vdsc.com.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: kis
+  name: KIS Việt Nam
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://kisvn.vn/
+    category: all
+  allowed_domains:
+  - kisvn.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: mirae_asset
+  name: Mirae Asset
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://masvn.com/
+    category: all
+  allowed_domains:
+  - masvn.com
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: shs
+  name: SHS
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://shs.com.vn/
+    category: all
+  allowed_domains:
+  - shs.com.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: vps
+  name: VPS
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://vps.com.vn/
+    category: all
+  allowed_domains:
+  - vps.com.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: dnse
+  name: DNSE
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://dnse.com.vn/
+    category: all
+  allowed_domains:
+  - dnse.com.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: fpts
+  name: FPTS
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://fpts.com.vn/
+    category: all
+  allowed_domains:
+  - fpts.com.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: agr
+  name: Agriseco
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://agriseco.com.vn/
+    category: all
+  allowed_domains:
+  - agriseco.com.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: abs
+  name: ABS
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://abs.vn/
+    category: all
+  allowed_domains:
+  - abs.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: tvs
+  name: TVS
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://tvs.vn/
+    category: all
+  allowed_domains:
+  - tvs.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: dsc
+  name: DSC
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://dsc.com.vn/
+    category: all
+  allowed_domains:
+  - dsc.com.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: vpbs
+  name: VPBankS (VPBS)
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://vpbs.com.vn/
+    category: all
+  allowed_domains:
+  - vpbs.com.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: lpbs
+  name: LPBank Securities (LPBS)
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://lpbs.com.vn/
+    category: all
+  allowed_domains:
+  - lpbs.com.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: kafi
+  name: Kafi
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://kafi.vn/
+    category: all
+  allowed_domains:
+  - kafi.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: acbs
+  name: ACBS
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://acbs.com.vn/
+    category: all
+  allowed_domains:
+  - acbs.com.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: yuanta
+  name: Yuanta Việt Nam
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://yuanta.com.vn/
+    category: all
+  allowed_domains:
+  - yuanta.com.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: cts
+  name: VietinBank Securities (CTS)
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://cts.vn/
+    category: all
+  allowed_domains:
+  - cts.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: beta
+  name: Beta Securities
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://beta.com.vn/
+    category: all
+  allowed_domains:
+  - beta.com.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'
+- id: bms
+  name: Bảo Minh Securities (BMS)
+  type: broker
+  adapter: generic_html
+  categories:
+  - company
+  - industry
+  - market
+  - strategy
+  - macro
+  seeds:
+  - url: https://bmsc.com.vn/
+    category: all
+  allowed_domains:
+  - bmsc.com.vn
+  access: public
+  seed_status: candidate_seed
+  delay_seconds: 1.5
+  enabled: true
+  notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research. Discovery (sitemap.xml, wp-json,
+    liên kết chứa từ khóa báo cáo/phân tích/research) tự tìm trang listing; chạy sources doctor để probe trước khi
+    crawl.'

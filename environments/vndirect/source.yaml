@@ -1,0 +1,24 @@
+# Bản sao mục registry của nguồn này từ config/sources.yaml (sinh bởi `envs init`).
+id: vndirect
+name: VNDIRECT
+type: broker
+adapter: generic_html
+categories:
+- company
+- industry
+- market
+- strategy
+- macro
+seeds:
+- url: https://www.vndirect.com.vn/en/category/company-note
+  category: company
+- url: https://www.vndirect.com.vn/en/category/industry
+  category: industry
+allowed_domains:
+- vndirect.com.vn
+access: public
+seed_status: verified_seed
+delay_seconds: 1.5
+enabled: true
+notes: Category company-note đã kiểm chứng; seed category industry là candidate chưa
+  xác minh, doctor/probe sẽ xác nhận hoặc loại bỏ.

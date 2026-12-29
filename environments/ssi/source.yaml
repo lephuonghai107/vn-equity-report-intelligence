@@ -1,0 +1,23 @@
+# Bản sao mục registry của nguồn này từ config/sources.yaml (sinh bởi `envs init`).
+id: ssi
+name: SSI
+type: broker
+adapter: generic_html
+categories:
+- company
+- industry
+- market
+- strategy
+- macro
+seeds:
+- url: https://www.ssi.com.vn/khach-hang-ca-nhan/bao-cao-cong-ty
+  category: company
+allowed_domains:
+- ssi.com.vn
+- ftp2.ssi.com.vn
+access: public
+seed_status: verified_seed
+delay_seconds: 1.5
+enabled: true
+notes: Trang báo cáo công ty công khai; file PDF nằm trên ftp2.ssi.com.vn (Analyst_Report/Company_Note
+  và Sector Report) nên domain này nằm trong allowed_domains.

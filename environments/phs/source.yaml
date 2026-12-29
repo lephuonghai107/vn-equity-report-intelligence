@@ -1,0 +1,22 @@
+# Bản sao mục registry của nguồn này từ config/sources.yaml (sinh bởi `envs init`).
+id: phs
+name: Phú Hưng Securities (PHS)
+type: broker
+adapter: generic_html
+categories:
+- company
+- industry
+- market
+- strategy
+- macro
+seeds:
+- url: https://www.phs.vn/
+  category: all
+allowed_domains:
+- phs.vn
+access: public
+seed_status: candidate_seed
+delay_seconds: 1.5
+enabled: true
+notes: Seed trang chủ candidate, chưa xác minh đường dẫn research; discovery tự tìm
+  trang listing, doctor probe trước khi crawl sâu.

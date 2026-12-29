@@ -1,0 +1,24 @@
+# Bản sao mục registry của nguồn này từ config/sources.yaml (sinh bởi `envs init`).
+id: cafef
+name: CafeF
+type: aggregator
+adapter: legacy_core
+categories:
+- company
+- industry
+- market
+- strategy
+- macro
+seeds:
+- url: https://cafef.vn/du-lieu/phan-tich-bao-cao/cap-nhat-doanh-nghiep-khuyen-nghi.chn
+  category: company
+- url: https://cafef.vn/du-lieu/phan-tich-bao-cao.chn
+  category: industry
+allowed_domains:
+- cafef.vn
+access: public
+seed_status: legacy_core
+delay_seconds: 1.0
+enabled: true
+notes: Lõi cũ (download) là đường chính cho báo cáo doanh nghiệp theo mã; seed ngành
+  bổ sung cho crawl đa nguồn. Không đổi hành vi lõi cũ.

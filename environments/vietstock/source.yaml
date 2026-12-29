@@ -1,0 +1,23 @@
+# Bản sao mục registry của nguồn này từ config/sources.yaml (sinh bởi `envs init`).
+id: vietstock
+name: Vietstock
+type: aggregator
+adapter: legacy_core
+categories:
+- company
+- industry
+- market
+- strategy
+- macro
+seeds:
+- url: https://finance.vietstock.vn/bao-cao-phan-tich/phan-tich-doanh-nghiep
+  category: company
+allowed_domains:
+- finance.vietstock.vn
+- vietstock.vn
+access: public
+seed_status: legacy_core
+delay_seconds: 1.0
+enabled: true
+notes: Lõi cũ (download) là đường chính; crawl đa nguồn dùng cùng seed để lấy thêm
+  phân loại ngành/thị trường nếu trang có liên kết.

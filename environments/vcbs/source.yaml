@@ -1,0 +1,22 @@
+# Bản sao mục registry của nguồn này từ config/sources.yaml (sinh bởi `envs init`).
+id: vcbs
+name: VCBS
+type: broker
+adapter: generic_html
+categories:
+- company
+- industry
+- market
+- strategy
+- macro
+seeds:
+- url: https://www.vietcombank.com.vn/vi-VN/KHCN/SPDV/Dau-tu/Bao-cao-phan-tich
+  category: all
+allowed_domains:
+- vietcombank.com.vn
+access: public
+seed_status: verified_seed
+delay_seconds: 1.5
+enabled: true
+notes: Trang báo cáo phân tích trên vietcombank.com.vn với danh mục doanh nghiệp/ngành/thị
+  trường/phái sinh/vĩ mô.

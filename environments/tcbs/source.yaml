@@ -1,0 +1,23 @@
+# Bản sao mục registry của nguồn này từ config/sources.yaml (sinh bởi `envs init`).
+id: tcbs
+name: TCBS
+type: broker
+adapter: generic_html
+categories:
+- company
+- industry
+- market
+- strategy
+- macro
+seeds:
+- url: https://www.tcbs.com.vn/
+  category: all
+allowed_domains:
+- tcbs.com.vn
+access: login_maybe
+seed_status: verified_seed
+delay_seconds: 1.5
+enabled: true
+notes: Có trang 'Báo cáo phân tích' công khai, PDF ở wp-content/uploads/YYYY/MM/;
+  phần TCAnalysis cần tài khoản (login_maybe) — chỉ crawl phần công khai, không vượt
+  đăng nhập.

@@ -1,0 +1,15 @@
+# Mã cần phân tích. Thêm mã mới bằng cách copy một mục và sửa ticker/question.
+# question là câu hỏi đầu tư mà brief và báo cáo phải trả lời, tránh viết lan man.
+tickers:
+  - ticker: DHC
+    priority: cao
+    question: "Giao Long 3 có đủ sức kéo lợi nhuận và dòng tiền sau 2028 để bù pha loãng và áp lực giá giấy, hay vùng tích lũy cần hạ thấp hơn?"
+    max_reports: 20
+  - ticker: BCM
+    priority: cao
+    question: "Chiết khấu so với tài sản gộp có thu hẹp khi bàn giao đất khu công nghiệp và đô thị tăng tốc, và ngưỡng nào làm luận điểm đổi chiều?"
+    max_reports: 20
+  # - ticker: FPT
+  #   priority: trung bình
+  #   question: "Động lực tăng trưởng chính còn bền đến đâu và định giá đã phản ánh bao nhiêu?"
+  #   max_reports: 15

@@ -1,0 +1,26 @@
+# Bản sao mục registry của nguồn này từ config/sources.yaml (sinh bởi `envs init`).
+id: vietcap
+name: Vietcap
+type: broker
+adapter: generic_html
+categories:
+- company
+- industry
+- market
+- strategy
+- macro
+seeds:
+- url: https://iq.vietcap.com.vn/coverage
+  category: company
+- url: https://trading.vietcap.com.vn/iq/report-detail/vi/
+  category: company
+allowed_domains:
+- iq.vietcap.com.vn
+- trading.vietcap.com.vn
+- vietcap.com.vn
+access: login_maybe
+seed_status: verified_seed
+delay_seconds: 1.5
+enabled: true
+notes: 'Vietcap IQ có thể yêu cầu đăng nhập: chỉ crawl phần công khai, tuyệt đối không
+  vượt đăng nhập. Doctor sẽ cho biết phần nào mở công khai.'

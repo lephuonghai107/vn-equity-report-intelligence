@@ -1,0 +1,22 @@
+# Bản sao mục registry của nguồn này từ config/sources.yaml (sinh bởi `envs init`).
+id: hsc
+name: HSC
+type: broker
+adapter: generic_html
+categories:
+- company
+- industry
+- market
+- strategy
+- macro
+seeds:
+- url: https://www.hsc.com.vn/vi/nghien-cuu-phan-tich-hsc
+  category: all
+allowed_domains:
+- hsc.com.vn
+access: public
+seed_status: verified_seed
+delay_seconds: 1.5
+enabled: true
+notes: Trang nghiên cứu phân tích, có liên kết 'Xem các báo cáo phân tích tại đây';
+  crawl theo liên kết đó trong giới hạn depth/pages.

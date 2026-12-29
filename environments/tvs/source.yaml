@@ -1,0 +1,23 @@
+# Bản sao mục registry của nguồn này từ config/sources.yaml (sinh bởi `envs init`).
+id: tvs
+name: TVS
+type: broker
+adapter: generic_html
+categories:
+- company
+- industry
+- market
+- strategy
+- macro
+seeds:
+- url: https://tvs.vn/
+  category: all
+allowed_domains:
+- tvs.vn
+access: public
+seed_status: candidate_seed
+delay_seconds: 1.5
+enabled: true
+notes: 'Candidate: mới có trang chủ chính thức, chưa xác minh đường dẫn research.
+  Discovery (sitemap.xml, wp-json, liên kết chứa từ khóa báo cáo/phân tích/research)
+  tự tìm trang listing; chạy sources doctor để probe trước khi crawl.'

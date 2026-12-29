@@ -1,0 +1,3 @@
+# Chỉ cần khi bật --selenium (click phân trang thật + fallback tải JS).
+selenium>=4.15
+webdriver-manager>=4.0

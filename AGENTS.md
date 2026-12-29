@@ -1,0 +1,60 @@
+# AGENTS.md — quy tắc làm việc với repo này
+
+Repo này là **đầu vào** của quy trình phân tích: tải báo cáo theo mã, trích
+xuất dữ liệu, học giọng văn, tạo brief. Chuẩn trình bày báo cáo đầu ra nằm ở
+repo `lephuonghai107/BAOCAOPHANTICH` (chuẩn chung + `docs/ma-co-phieu/<MÃ>.md`
+theo từng mã). Hai repo bổ trợ nhau, không trộn lẫn vai trò.
+
+## Khi được giao một mã cần phân tích
+
+1. Thêm mã vào `config/watchlist.yaml` kèm câu hỏi đầu tư, hoặc chạy
+   `python -m report_intel.cli pipeline --tickers <MÃ>`.
+2. Đọc `knowledge/<MÃ>/BRIEF.md` và `knowledge/<MÃ>/VOICE_PROFILE.md` trước
+   khi viết. Brief cho biết khoảng tham chiếu, chủ đề lặp lại và thiếu dữ kiện.
+3. Thiếu dữ kiện trong brief phải được bổ sung từ nguồn gốc (báo cáo tài
+   chính, công bố thông tin, mô hình nhà) — không lấp bằng suy đoán.
+4. Viết theo giọng đã học: kết luận có số ở đầu, chuỗi hiện tượng → nguyên
+   nhân → số liệu → hệ quả → ngưỡng theo dõi, YoY kèm mọi dự phóng, rủi ro ở
+   phần riêng với ngưỡng kích hoạt cụ thể.
+
+## Ranh giới không được vượt
+
+- Không sao chép nguyên văn đoạn văn, tiêu đề hay cấu trúc độc quyền của báo
+  cáo nguồn. Học cách viết, viết lại bằng số liệu của mình.
+- Không lấy giá mục tiêu/khuyến nghị của nguồn làm quan điểm nhà. Khoảng tham
+  chiếu trong brief chỉ để đối soát và giải thích độ lệch của định giá nhà.
+- Không nêu tên công ty chứng khoán nguồn trên slide/báo cáo xuất bản.
+  `source_internal` trong JSON chỉ để truy vết nội bộ.
+- Không commit file PDF/DOCX báo cáo của bên thứ ba hay text toàn văn vào
+  git; chúng nằm trong `data/` đã bị `.gitignore`.
+- Không bịa số. Trường trích xuất trống nghĩa là chưa đọc được: ghi rõ thiếu
+  dữ kiện, đề xuất cách lấy, không tự điền.
+- Phân biệt thực tế / dự phóng / giả định / chưa kiểm chứng trong mọi đầu ra.
+- Chỉ tải tài liệu công khai với delay hợp lý; không vượt CAPTCHA, đăng nhập,
+  paywall hay cơ chế chống truy cập. Gặp giới hạn tốc độ thì dừng nguồn đó.
+
+## Đa nguồn (v2)
+
+- Registry nguồn ở `config/sources.yaml`, mỗi nguồn một môi trường
+  `environments/<id>/` (sinh bằng `envs init`, không sửa tay file sinh ra —
+  sửa registry rồi sinh lại). Bảng nguồn + trạng thái xác minh: `docs/SOURCES.md`.
+- `legacy_core` (CafeF/Vietstock): lệnh `download` là đường chính, không đổi
+  hành vi. `verified_seed`: đã kiểm chứng đường dẫn. `candidate_seed`: mới có
+  trang chủ, chưa xác minh research — không bịa URL sâu, để discovery tìm và
+  `sources doctor` probe; xác minh được thì nâng trạng thái trong registry.
+- `login_maybe` (Vietcap IQ, TCAnalysis): chỉ crawl phần công khai. Mọi nguồn:
+  tôn trọng robots.txt, delay theo registry, dừng khi 429/403 rate-limit,
+  giới hạn max-pages/max-reports; crawl hàng loạt phải có chỉ đạo rõ ràng,
+  mặc định dry-run/doctor trước.
+- File + state + metadata từng môi trường không commit; `source_internal`
+  vẫn chỉ truy vết nội bộ, không nêu tên CTCK nguồn trên báo cáo xuất bản.
+
+## Bảo trì lõi tải
+
+- `legacy/report_downloader_tkinter.py` là bản gốc của người dùng, giữ nguyên.
+  Sửa cơ chế tải thì sửa đồng bộ `src/report_intel/downloader_core.py` và ghi
+  rõ khác biệt; không lặng lẽ đổi hành vi đã chạy tốt trên máy người dùng.
+- Sau mỗi lần sửa code: chạy `python -m report_intel.cli self-test` và
+  `python -W error::SyntaxWarning -m py_compile` trên file đã sửa.
+- Kiểm thử offline không chứng minh được CafeF/Vietstock đang mở; khi báo cáo
+  kết quả phải nói rõ phần nào đã chạy thật, phần nào mới kiểm thử mẫu.

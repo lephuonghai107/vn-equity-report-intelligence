@@ -1,0 +1,192 @@
+# Từ khóa ngành để lọc/gắn nhãn báo cáo ngành (--sectors ngan-hang,ban-le).
+# Khớp không phân biệt dấu tiếng Việt, trên tiêu đề + URL.
+sectors:
+- id: ngan-hang
+  name: Ngân hàng
+  keywords:
+  - ngân hàng
+  - banking
+  - bank
+  - tín dụng
+  - nợ xấu
+  - CASA
+  - NIM
+- id: bat-dong-san-nha-o
+  name: Bất động sản nhà ở
+  keywords:
+  - bất động sản
+  - nhà ở
+  - chung cư
+  - đất nền
+  - real estate
+  - residential
+  - property
+- id: khu-cong-nghiep
+  name: Khu công nghiệp
+  keywords:
+  - khu công nghiệp
+  - bất động sản khu công nghiệp
+  - industrial park
+  - industrial real estate
+  - cho thuê đất
+- id: ban-le-tieu-dung
+  name: Bán lẻ & tiêu dùng
+  keywords:
+  - bán lẻ
+  - tiêu dùng
+  - retail
+  - consumer
+  - siêu thị
+  - thương mại điện tử
+  - e-commerce
+- id: thep-vat-lieu
+  name: Thép & vật liệu xây dựng
+  keywords:
+  - thép
+  - steel
+  - xi măng
+  - cement
+  - vật liệu xây dựng
+  - HRC
+  - tôn mạ
+- id: dau-khi
+  name: Dầu khí
+  keywords:
+  - dầu khí
+  - oil and gas
+  - oil & gas
+  - lọc hóa dầu
+  - khí đốt
+  - giá dầu
+  - brent
+- id: dien-tien-ich
+  name: Điện & tiện ích
+  keywords:
+  - ngành điện
+  - điện lực
+  - power
+  - utilities
+  - năng lượng tái tạo
+  - điện gió
+  - điện mặt trời
+  - thủy điện
+  - nhiệt điện
+- id: cong-nghe
+  name: Công nghệ
+  keywords:
+  - công nghệ thông tin
+  - technology
+  - phần mềm
+  - software
+  - chuyển đổi số
+  - bán dẫn
+  - semiconductor
+  - AI
+- id: det-may
+  name: Dệt may
+  keywords:
+  - dệt may
+  - textile
+  - garment
+  - may mặc
+  - sợi
+  - đơn hàng may
+- id: thuy-san
+  name: Thủy sản
+  keywords:
+  - thủy sản
+  - seafood
+  - tôm
+  - cá tra
+  - xuất khẩu thủy sản
+- id: hang-khong-logistics-cang
+  name: Hàng không, logistics & cảng biển
+  keywords:
+  - hàng không
+  - aviation
+  - logistics
+  - cảng biển
+  - seaport
+  - vận tải biển
+  - shipping
+  - container
+- id: chung-khoan
+  name: Chứng khoán
+  keywords:
+  - ngành chứng khoán
+  - công ty chứng khoán
+  - securities sector
+  - brokerage
+  - thanh khoản thị trường
+- id: xay-dung-ha-tang
+  name: Xây dựng & hạ tầng
+  keywords:
+  - xây dựng
+  - construction
+  - hạ tầng
+  - infrastructure
+  - đầu tư công
+  - cao tốc
+  - cầu đường
+- id: duoc-y-te
+  name: Dược & y tế
+  keywords:
+  - dược phẩm
+  - pharmaceutical
+  - y tế
+  - healthcare
+  - bệnh viện
+  - thuốc
+- id: phan-bon-hoa-chat
+  name: Phân bón & hóa chất
+  keywords:
+  - phân bón
+  - fertilizer
+  - hóa chất
+  - chemical
+  - ure
+  - DAP
+  - soda
+- id: giay-bao-bi
+  name: Giấy & bao bì
+  keywords:
+  - ngành giấy
+  - bao bì
+  - paper and packaging
+  - packaging
+  - giấy bao bì
+  - carton
+- id: cao-su
+  name: Cao su
+  keywords:
+  - cao su
+  - rubber
+  - mủ cao su
+  - lốp xe
+  - săm lốp
+- id: thuc-pham-do-uong
+  name: Thực phẩm & đồ uống
+  keywords:
+  - thực phẩm
+  - đồ uống
+  - food and beverage
+  - F&B
+  - bia
+  - sữa
+  - đường
+- id: bao-hiem
+  name: Bảo hiểm
+  keywords:
+  - bảo hiểm
+  - insurance
+  - phi nhân thọ
+  - nhân thọ
+- id: o-to-phu-tung
+  name: Ô tô & phụ tùng
+  keywords:
+  - ô tô
+  - automobile
+  - auto sector
+  - phụ tùng ô tô
+  - xe điện
+  - EV

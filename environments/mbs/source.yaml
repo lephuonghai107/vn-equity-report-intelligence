@@ -1,0 +1,23 @@
+# Bản sao mục registry của nguồn này từ config/sources.yaml (sinh bởi `envs init`).
+id: mbs
+name: MBS
+type: broker
+adapter: generic_html
+categories:
+- company
+- industry
+- market
+- strategy
+- macro
+seeds:
+- url: https://www.mbs.com.vn/
+  category: all
+allowed_domains:
+- mbs.com.vn
+access: public
+seed_status: candidate_seed
+delay_seconds: 1.5
+enabled: true
+notes: Đã thấy PDF công khai dạng mbs.com.vn/files/uploads/YYYY/MM/*.pdf nhưng chưa
+  xác minh đường dẫn trang research/listing; seed trang chủ + discovery (sitemap/link
+  từ khóa) để tự tìm, cần doctor/probe xác nhận.

@@ -1,0 +1,28 @@
+# Báo cáo của bên thứ ba và text toàn văn: chỉ lưu trên máy, không commit.
+data/reports/
+data/text/
+*.pdf
+*.docx
+*.doc
+*.xlsx
+*.xls
+*.sqlite
+*.sqlite.bak
+*.part
+*.crdownload
+
+# State/metadata sinh khi crawl từng môi trường nguồn (giữ README/source.yaml/run.*)
+environments/*/state.sqlite
+environments/*/metadata.csv
+environments/*/metadata.json
+
+# Đầu ra sinh tự động (giữ thư mục, không giữ nội dung từng lần chạy)
+knowledge/*/reports/
+knowledge/index.csv
+knowledge/index.json
+
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
