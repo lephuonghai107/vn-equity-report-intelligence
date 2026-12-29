@@ -26,11 +26,11 @@ RATING_PATTERNS = [
     r"\b(trading\s*buy|buy|add|outperform|overweight|hold|neutral|reduce|underperform|sell)\b",
 ]
 TARGET_PATTERNS = [
-    r"(?:giá\s*mục\s*tiêu|target\s*price|fair\s*value|giá\s*trị\s*hợp\s*lý|giá\s*hợp\s*lý|định\s*giá)\s*(?:12\s*tháng)?\s*(?:[:：=]|là|ở\s*mức|đạt)?\s*([0-9][0-9\.,]{2,10})\s*(?:đồng|vnd|vnđ|/cp|đ/cp)?",
-    r"([0-9][0-9\.,]{2,10})\s*(?:đồng|vnd)?\s*/\s*cp\b[^.]{0,60}(?:upside|tiềm\s*năng|tương\s*ứng)",
-    r"(?:target\s*price|giá\s*mục\s*tiêu)[^.]{0,40}?(?:vnd|vnđ)\s*([0-9][0-9\.,]{2,10})",
+    r"(?:giá\s*mục\s*tiêu|target\s*price|fair\s*value|giá\s*trị\s*hợp\s*lý|giá\s*hợp\s*lý|định\s*giá)\s*(?:12\s*tháng|cuối\s*(?:năm\s*)?\d{4}|năm\s*\d{4})?\s*(?:[:：=]|là|ở\s*mức|đạt|xuống|lên)?\s*([0-9][0-9\.,]{2,10})\s*(?:đồng|vnd|vnđ|/cp|đ/cp)?",
+    r"(?:target\s*price|giá\s*mục\s*tiêu)[^.]{0,40}?(?:vnd|vnđ)\s*\)?\s*[:：]?\s*([0-9][0-9\.,]{2,10})",
     r"giá\s*trị\s*hợp\s*lý[^.]{0,60}?là\s*([0-9][0-9\.,]{2,10})\s*đồng",
     r"(?:giá\s*mục\s*tiêu|target\s*price)\s*\(?\s*(?:vnd|vnđ)\s*\)?\s*([0-9][0-9\.,]{2,10})",
+    r"([0-9][0-9\.,]{2,10})\s*(?:đồng|vnd)?\s*/\s*cp\b[^.]{0,60}(?:upside|tiềm\s*năng|tương\s*ứng)",
 ]
 CURRENT_PRICE_PATTERNS = [
     r"(?:giá\s*hiện\s*tại|thị\s*giá|giá\s*đóng\s*cửa|current\s*price)\s*(?:[:：=]|là|ở\s*mức)?\s*([0-9][0-9\.,]{2,10})\s*(?:đồng|vnd|/cp)?",
