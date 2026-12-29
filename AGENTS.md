@@ -1,14 +1,25 @@
 # AGENTS.md — quy tắc làm việc với repo này
 
 Repo này là **đầu vào** của quy trình phân tích: tải báo cáo theo mã, trích
-xuất dữ liệu, học giọng văn, tạo brief. Chuẩn trình bày báo cáo đầu ra nằm ở
-repo `lephuonghai107/BAOCAOPHANTICH` (chuẩn chung + `docs/ma-co-phieu/<MÃ>.md`
-theo từng mã). Hai repo bổ trợ nhau, không trộn lẫn vai trò.
+xuất dữ liệu, học giọng văn, tạo brief. Chuẩn trình bày báo cáo cổ phiếu đầu
+ra nằm ở repo [lephuonghai107/PHANTICH_COPHIEU_OK](https://github.com/lephuonghai107/PHANTICH_COPHIEU_OK)
+(chuẩn chung `docs/CHUAN_CHUNG.md` + `docs/ma-co-phieu/<MÃ>.md` theo từng mã,
+checklist `templates/CHECKLIST_BAO_CAO.md`). Hai repo đã tích hợp hai chiều
+(chốt 29/12/2026): phía PHANTICH_COPHIEU_OK có `AGENTS.md` +
+`docs/TICH_HOP_DU_LIEU_GIONG_VAN.md` + `intelligence/source.json` trỏ về repo
+này, và script `scripts/lay_thong_tin_co_phieu.py <MÃ> --pipeline` tự lấy gói
+brief/dữ liệu/giọng văn từ đây trước khi phân tích. Phân tích ngành dùng repo
+chuẩn ngành riêng `lephuonghai107/PHANTICH_NGANH_OK`. Các repo bổ trợ nhau,
+không trộn lẫn vai trò: repo này không chứa chuẩn trình bày, repo chuẩn
+không chứa dữ liệu trích xuất.
 
 ## Khi được giao một mã cần phân tích
 
 1. Thêm mã vào `config/watchlist.yaml` kèm câu hỏi đầu tư, hoặc chạy
-   `python -m report_intel.cli pipeline --tickers <MÃ>`.
+   `python -m report_intel.cli pipeline --tickers <MÃ>`. Nếu yêu cầu đến từ
+   phía PHANTICH_COPHIEU_OK, đường chuẩn là script tích hợp ở repo đó
+   (`scripts/lay_thong_tin_co_phieu.py <MÃ> --pipeline`) — nó gọi pipeline
+   của repo này khi mã còn thiếu brief/giọng/dữ liệu.
 2. Đọc `knowledge/<MÃ>/BRIEF.md` và `knowledge/<MÃ>/VOICE_PROFILE.md` trước
    khi viết. Brief cho biết khoảng tham chiếu, chủ đề lặp lại và thiếu dữ kiện.
 3. Thiếu dữ kiện trong brief phải được bổ sung từ nguồn gốc (báo cáo tài

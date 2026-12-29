@@ -48,7 +48,11 @@ python -m report_intel.cli brief --tickers DHC,BCM
 
 `BRIEF.md` gom khoảng giá mục tiêu tham chiếu, khuyến nghị ghi nhận, chủ đề
 lặp lại, dòng dự phóng đối soát và thiếu dữ kiện. Từ brief, viết báo cáo nhà
-theo chuẩn trình bày trong repo BAOCAOPHANTICH, dùng prompt trong `prompts/`.
+theo chuẩn trình bày trong repo
+[PHANTICH_COPHIEU_OK](https://github.com/lephuonghai107/PHANTICH_COPHIEU_OK)
+(chuẩn chung + `docs/ma-co-phieu/<MÃ>.md`), dùng prompt trong `prompts/`.
+Phía PHANTICH_COPHIEU_OK lấy gói đầu vào bằng
+`scripts/lay_thong_tin_co_phieu.py <MÃ> --pipeline`.
 
 ## 6. Cập nhật định kỳ
 

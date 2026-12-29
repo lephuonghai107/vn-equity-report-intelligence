@@ -26,8 +26,14 @@ knowledge/TICKER/reports/*.json
 knowledge/TICKER/VOICE_PROFILE.md
         │
         ▼  brief       khoảng tham chiếu, chủ đề lặp lại, thiếu dữ kiện
-knowledge/TICKER/BRIEF.md  ──►  viết báo cáo theo chuẩn repo BAOCAOPHANTICH
+knowledge/TICKER/BRIEF.md  ──►  viết báo cáo theo chuẩn repo PHANTICH_COPHIEU_OK
 ```
+
+Repo này là đầu vào; chuẩn trình bày báo cáo cổ phiếu đầu ra nằm ở
+[PHANTICH_COPHIEU_OK](https://github.com/lephuonghai107/PHANTICH_COPHIEU_OK)
+(đã tích hợp hai chiều: phía đó chạy
+`scripts/lay_thong_tin_co_phieu.py <MÃ> --pipeline` để lấy brief/dữ liệu/giọng
+văn từ repo này trước khi phân tích; xem `AGENTS.md`).
 
 ## Chạy nhanh
 
