@@ -91,3 +91,11 @@ xây dựng-thép). Lần chạy đầu timeout 15 giây và link điều hướ
 trang; đã sửa: timeout mặc định 30 giây, thử lại seed 1 lần, bỏ discovery
 sitemap cho nguồn legacy_core, ưu tiên trang chi tiết báo cáo thật, lọc link
 điều hướng/tin tức/bản tiếng Anh trùng.
+
+Tải thật Vietstock 29/12/2026 (người dùng duyệt): 15 PDF hợp lệ magic bytes,
+12 MB — 9 báo cáo doanh nghiệp (G36, HPG, HSG, KBC, NKG, POW, REE, SCL, VPB)
+và 6 báo cáo ngành (chứng khoán, ngân hàng, tiêu dùng-bán lẻ, xây dựng-thép,
+điện, hạ tầng-xây dựng 2027) tại `data/reports/vietstock/{company,industry}/`.
+Sửa trong lúc tải: thêm seed ngành Vietstock
+`bao-cao-phan-tich/phan-tich-nganh`, hàng đợi ưu tiên ngành trước doanh nghiệp,
+dedup nhận cả trạng thái skipped_cached.

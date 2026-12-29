@@ -18,11 +18,13 @@ from xml.etree import ElementTree
 from .downloader_core import normalize_text
 
 RATING_PATTERNS = [
-    r"khuyến\s*nghị\s*(mua|khả\s*quan|trung\s*lập|nắm\s*giữ|giữ|bán|tích\s*lũy|theo\s*dõi)",
+    r"khuyến\s*nghị\s*[:：]?\s*(mua|khả\s*quan|trung\s*lập|nắm\s*giữ|giữ|bán|tích\s*lũy|theo\s*dõi)",
+    r"giá\s*trị\s*hợp\s*lý\s*[0-9][0-9\.,]*\s*(mua|khả\s*quan|trung\s*lập|nắm\s*giữ|tích\s*lũy|theo\s*dõi)",
+    r"(?m)^\s*(MUA|KHẢ QUAN|TRUNG LẬP|NẮM GIỮ|TÍCH LŨY|THEO DÕI|BÁN)\s*$",
     r"\b(buy|add|outperform|overweight|hold|neutral|reduce|underperform|sell)\b",
 ]
 TARGET_PATTERNS = [
-    r"(?:giá\s*mục\s*tiêu|target\s*price|fair\s*value|giá\s*hợp\s*lý|định\s*giá)\s*(?:12\s*tháng)?\s*(?:[:：=]|là|ở\s*mức|đạt)?\s*([0-9][0-9\.,]{2,10})\s*(?:đồng|vnd|vnđ|/cp|đ/cp)?",
+    r"(?:giá\s*mục\s*tiêu|target\s*price|fair\s*value|giá\s*trị\s*hợp\s*lý|giá\s*hợp\s*lý|định\s*giá)\s*(?:12\s*tháng)?\s*(?:[:：=]|là|ở\s*mức|đạt)?\s*([0-9][0-9\.,]{2,10})\s*(?:đồng|vnd|vnđ|/cp|đ/cp)?",
     r"([0-9][0-9\.,]{2,10})\s*(?:đồng|vnd)?\s*/\s*cp\b[^.]{0,60}(?:upside|tiềm\s*năng|tương\s*ứng)",
 ]
 CURRENT_PRICE_PATTERNS = [

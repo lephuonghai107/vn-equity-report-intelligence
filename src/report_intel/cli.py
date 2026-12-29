@@ -232,7 +232,8 @@ def _metadata_by_filename(data_dir: Path) -> Dict[str, Dict[str, object]]:
 
 def cmd_extract(args: argparse.Namespace) -> int:
     data_dir, knowledge = Path(args.output), Path(args.knowledge)
-    watch = {str(w["ticker"]) for w in resolve_watch(args)}
+    watch = set() if getattr(args, "all", False) else {
+        str(w["ticker"]) for w in resolve_watch(args)}
     meta = _metadata_by_filename(data_dir)
     files = [p for p in sorted(data_dir.rglob("*"))
              if p.is_file() and p.suffix.lower() in REPORT_EXTS
@@ -330,7 +331,9 @@ def _tickers_in_knowledge(knowledge: Path) -> List[str]:
 def cmd_learn_voice(args: argparse.Namespace) -> int:
     knowledge = Path(args.knowledge)
     text_root = ROOT / "data" / "text"
-    wanted = [str(w["ticker"]) for w in resolve_watch(args)] or _tickers_in_knowledge(knowledge)
+    wanted = (_tickers_in_knowledge(knowledge) if getattr(args, "all", False)
+              else [str(w["ticker"]) for w in resolve_watch(args)]
+              or _tickers_in_knowledge(knowledge))
     if not wanted:
         print("Chưa có dữ liệu text. Chạy extract trước.")
         return 2
@@ -561,6 +564,8 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--output", default=str(DEFAULT_DATA), help="Thư mục lưu báo cáo tải về")
         p.add_argument("--knowledge", default=str(DEFAULT_KNOWLEDGE),
                        help="Thư mục kiến thức trích xuất/brief/giọng văn")
+        p.add_argument("--all", action="store_true",
+                       help="Mọi báo cáo đã tải (doanh nghiệp + ngành), không lọc watchlist")
 
     p = sub.add_parser("download", help="Tải báo cáo CafeF + Vietstock theo mã")
     common(p)
