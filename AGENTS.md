@@ -48,6 +48,14 @@ theo từng mã). Hai repo bổ trợ nhau, không trộn lẫn vai trò.
   mặc định dry-run/doctor trước.
 - File + state + metadata từng môi trường không commit; `source_internal`
   vẫn chỉ truy vết nội bộ, không nêu tên CTCK nguồn trên báo cáo xuất bản.
+- Discovery bundle (bổ sung 29/12/2026 từ repo BAO-CAO-DOANH-NGHIEP_LONG,
+  chi tiết `docs/CRAWL_SUPPLEMENT.md`): ID/URL do agent/trình duyệt phát hiện
+  nạp qua `bundle --input discovery.json`, manifest ghi mức truy cập trung
+  thực, khử trùng sha256, ngày gốc khác ngày đăng lại. Vietstock
+  `GET /downloadedoc/{id}` (HEAD 404), endpoint tìm kiếm trả rỗng; CafeF chỉ
+  tải PDF mediacdn thật trong HTML, không đoán URL; Vietcap proxy trả HTML
+  thì ghi chưa lấy được. Lớp số liệu Vietcap IQ/CafeF BCTC trong tài liệu
+  bổ sung, chưa tích hợp code.
 
 ## Bảo trì lõi tải
 

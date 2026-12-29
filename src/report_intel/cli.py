@@ -543,6 +543,25 @@ def cmd_envs_init(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_bundle(args: argparse.Namespace) -> int:
+    """Nạp discovery JSON (ID/URL do agent/trình duyệt phát hiện) -> manifest."""
+    from .discovery import run_bundle
+    items = json.loads(Path(args.input).read_text(encoding="utf-8"))
+    if isinstance(items, dict):
+        items = items.get("items") or items.get("entries") or []
+    subject_type = "sector" if args.sector else "ticker"
+    subject_value = args.sector or args.ticker
+    if not subject_value:
+        print("Cần --ticker hoặc --sector")
+        return 2
+    manifest = run_bundle(items, subject_type, subject_value,
+                          Path(args.out), delay=args.delay)
+    print(f"Bundle {subject_value}: {len(manifest['entries'])} mục, "
+          f"theo mức truy cập {manifest['summary_by_access']}")
+    print(f"Manifest: {Path(args.out) / 'manifest.json'}")
+    return 0
+
+
 def cmd_envs_list(args: argparse.Namespace) -> int:
     src_mod, sources = _select_sources([])
     for s in sources:
@@ -649,6 +668,14 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("crawl-all", help="Crawl mọi nguồn enabled, tuần tự từng môi trường")
     crawl_args(p)
     p.set_defaults(func=cmd_crawl_all)
+
+    p = sub.add_parser("bundle", help="Tải theo discovery JSON (ID/URL đã phát hiện) + manifest mức truy cập")
+    p.add_argument("--input", required=True, help="File discovery JSON: danh sách {source,kind,date,title,url,id,pdf_url}")
+    p.add_argument("--ticker", default="")
+    p.add_argument("--sector", default="")
+    p.add_argument("--out", required=True)
+    p.add_argument("--delay", type=float, default=1.5)
+    p.set_defaults(func=cmd_bundle)
 
     p = sub.add_parser("envs", help="Môi trường crawl riêng từng nguồn (environments/<id>/)")
     env_sub = p.add_subparsers(dest="envs_command", required=True)

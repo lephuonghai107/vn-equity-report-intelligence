@@ -26,7 +26,9 @@ sources:
   delay_seconds: 1.0
   enabled: true
   notes: Lõi cũ (download) là đường chính cho báo cáo doanh nghiệp theo mã; seed ngành bổ sung cho crawl đa nguồn.
-    Không đổi hành vi lõi cũ.
+    Không đổi hành vi lõi cũ. Bổ sung 29/12/2026 (repo BAO-CAO-DOANH-NGHIEP_LONG) — HTML trang report có thể chứa
+    URL PDF mediacdn PhanTichBaoCao — trích được thì tải qua lệnh bundle, không thì ghi tóm tắt công khai, không
+    đoán URL; BCTC tóm tắt có nhãn qua apiweb.cafef.vn/api/v1/BCTC/GetReportSummary để đối chiếu chéo.
 - id: vietstock
   name: Vietstock
   type: aggregator
@@ -40,6 +42,8 @@ sources:
   seeds:
   - url: https://finance.vietstock.vn/bao-cao-phan-tich/phan-tich-doanh-nghiep
     category: company
+  - url: https://finance.vietstock.vn/bao-cao-phan-tich/phan-tich-nganh
+    category: industry
   allowed_domains:
   - finance.vietstock.vn
   - vietstock.vn
@@ -48,7 +52,9 @@ sources:
   delay_seconds: 1.0
   enabled: true
   notes: Lõi cũ (download) là đường chính; crawl đa nguồn dùng cùng seed để lấy thêm phân loại ngành/thị trường
-    nếu trang có liên kết.
+    nếu trang có liên kết. Bổ sung 29/12/2026 (repo BAO-CAO-DOANH-NGHIEP_LONG) — GET /downloadedoc/{id} trả PDF
+    công khai (HEAD 404, luôn GET); endpoint tìm kiếm POST /View/ChannelEDocumentPage trả rỗng nên ID phải phát
+    hiện từ href /bao-cao-phan-tich/{id}/ rồi nạp qua lệnh bundle; ID không đơn điệu theo ngày, sắp theo ngày gốc.
 - id: ssi
   name: SSI
   type: broker
