@@ -29,18 +29,22 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Cài thư viện
-        run: python -m pip install -r requirements.txt
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install -r requirements-optional.txt
+          google-chrome --version || chromium-browser --version || chromium --version
       - name: Kiểm thử offline
         run: PYTHONPATH=src python -m report_intel.cli self-test
       - name: Chạy pipeline
         env:
+        
           TICKERS: ${{ inputs.tickers }}
           MAX_PER_TICKER: ${{ inputs.max_per_ticker || '20' }}
         run: |
           if [ -n "$TICKERS" ]; then
-            PYTHONPATH=src python -m report_intel.cli pipeline --tickers "$TICKERS" --max-per-ticker "$MAX_PER_TICKER"
+            PYTHONPATH=src python -m report_intel.cli pipeline --tickers "$TICKERS" --max-per-ticker "$MAX_PER_TICKER" --selenium
           else
-            PYTHONPATH=src python -m report_intel.cli pipeline --max-per-ticker "$MAX_PER_TICKER"
+            PYTHONPATH=src python -m report_intel.cli pipeline --max-per-ticker "$MAX_PER_TICKER" --selenium
           fi
       - name: Đóng gói brief và hồ sơ giọng văn
         if: always()
