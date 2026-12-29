@@ -11,6 +11,10 @@ on:
         description: "Số báo cáo tối đa mỗi mã"
         required: false
         default: "20"
+      broker_sources:
+        description: "Phạm vi CTCK bổ sung: auto = verified_seed, all = toàn bộ 28 CTCK, hoặc id cách nhau bằng dấu phẩy"
+        required: false
+        default: "auto"
   schedule:
     # 01:30 UTC = 08:30 giờ Việt Nam, thứ Hai đến thứ Sáu.
     - cron: "30 1 * * 1-5"
@@ -21,7 +25,7 @@ permissions:
 jobs:
   pipeline:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -40,11 +44,12 @@ jobs:
         
           TICKERS: ${{ inputs.tickers }}
           MAX_PER_TICKER: ${{ inputs.max_per_ticker || '20' }}
+          BROKER_SOURCES: ${{ inputs.broker_sources || 'auto' }}
         run: |
           if [ -n "$TICKERS" ]; then
-            PYTHONPATH=src python -m report_intel.cli pipeline --tickers "$TICKERS" --max-per-ticker "$MAX_PER_TICKER" --selenium
+            PYTHONPATH=src python -m report_intel.cli pipeline --tickers "$TICKERS" --max-per-ticker "$MAX_PER_TICKER" --selenium --broker-sources "$BROKER_SOURCES"
           else
-            PYTHONPATH=src python -m report_intel.cli pipeline --max-per-ticker "$MAX_PER_TICKER" --selenium
+            PYTHONPATH=src python -m report_intel.cli pipeline --max-per-ticker "$MAX_PER_TICKER" --selenium --broker-sources "$BROKER_SOURCES"
           fi
       - name: Đóng gói brief và hồ sơ giọng văn
         if: always()
