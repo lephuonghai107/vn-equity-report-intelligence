@@ -1,0 +1,26 @@
+name: Bootstrap giai nen repo
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/bootstrap-unzip.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Giai nen va commit toan bo code
+        run: |
+          unzip -o vn-equity-report-intelligence.zip
+          cp -a vn-equity-report-intelligence/. .
+          rm -rf vn-equity-report-intelligence vn-equity-report-intelligence.zip .github/workflows/bootstrap-unzip.yml
+          git config user.name "lephuonghai107"
+          git config user.email "lephuonghai107@gmail.com"
+          git add -A
+          git commit -m "Khoi tao he thong tai bao cao phan tich theo ma, trich xuat du lieu va hoc giong van"
+          git push
