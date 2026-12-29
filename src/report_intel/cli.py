@@ -380,13 +380,135 @@ def cmd_brief(args: argparse.Namespace) -> int:
     return 0
 
 
+# ------------------------------------------------- crawl CTCK theo mã (pipeline)
+def _count_reports_per_ticker(data_dir: Path, tickers: List[str]) -> Dict[str, int]:
+    """Đếm báo cáo hợp lệ đã có theo mã, khử trùng bằng sha256 nội dung.
+
+    Một báo cáo tải từ cả nguồn tổng hợp lẫn CTCK chỉ tính một lần. Mã của
+    file lấy từ metadata (lõi cũ/environments) hoặc thư mục cha tên mã.
+    """
+    import hashlib
+
+    wanted = {t.upper() for t in tickers}
+    meta = _metadata_by_filename(data_dir)
+    seen: Dict[str, set] = {t: set() for t in wanted}
+    if not data_dir.exists():
+        return {t: 0 for t in wanted}
+    for path in sorted(data_dir.rglob("*")):
+        if not path.is_file() or path.suffix.lower() not in REPORT_EXTS \
+                or "_selenium_tmp" in path.parts:
+            continue
+        info = meta.get(path.name, {})
+        ticker = str(info.get("ticker") or "").upper()
+        if ticker not in wanted and path.parent.name.upper() in wanted:
+            ticker = path.parent.name.upper()
+        if ticker not in wanted:
+            continue
+        try:
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        except OSError:
+            continue
+        seen[ticker].add(digest)
+    return {t: len(seen[t]) for t in wanted}
+
+
+def _broker_deficit(counts: Dict[str, int], target: int) -> Dict[str, int]:
+    return {t: target - n for t, n in counts.items() if n < target}
+
+
+def _order_broker_sources(sources: list) -> list:
+    """CTCK seed đã kiểm chứng trước, nguồn công khai trước login_maybe."""
+    return sorted(sources, key=lambda s: (
+        0 if s.seed_status == "verified_seed" else 1,
+        0 if s.access == "public" else 1))
+
+
+def cmd_broker_crawl(args: argparse.Namespace) -> int:
+    """Bổ sung báo cáo từ CTCK khi CafeF/Vietstock chưa đủ số báo cáo/mã.
+
+    Mặc định chỉ quét CTCK verified_seed; --broker-sources all quét mọi CTCK
+    enabled, hoặc liệt kê id cụ thể. Nguồn lỗi/rate-limit chỉ dừng nguồn đó,
+    không làm hỏng pipeline. Chỉ tải tài liệu công khai, tôn trọng robots.
+    """
+    if getattr(args, "no_brokers", False) or getattr(args, "all_tickers", False):
+        print("[CTCK] Bỏ qua tầng crawl CTCK (--no-brokers/--all-tickers).")
+        return 0
+    tickers = [str(w["ticker"]) for w in resolve_watch(args)]
+    if not tickers:
+        print("[CTCK] Chưa có mã nào để crawl CTCK.")
+        return 0
+    target = args.max_per_ticker if args.max_per_ticker > 0 else 20
+    data_dir = Path(args.output)
+    counts = _count_reports_per_ticker(data_dir, tickers)
+    deficit = _broker_deficit(counts, target)
+    print(f"[CTCK] Đã có {counts} (mục tiêu {target}/mã).")
+    if not deficit:
+        print("[CTCK] Mọi mã đã đủ báo cáo, không cần crawl CTCK.")
+        return 0
+
+    from . import sources as src_mod
+    all_sources = src_mod.load_sources()
+    choice = (getattr(args, "broker_sources", "") or "").strip().lower()
+    if choice in ("", "auto", "verified"):
+        selected = [s for s in all_sources if s.type == "broker" and s.enabled
+                    and s.seed_status == "verified_seed"]
+    elif choice == "all":
+        selected = [s for s in all_sources if s.type == "broker" and s.enabled]
+    else:
+        ids = _csv_list(choice)
+        by_id = {s.id: s for s in all_sources}
+        unknown = [i for i in ids if i not in by_id]
+        if unknown:
+            print(f"[CTCK] Nguồn không có trong registry: {', '.join(unknown)}")
+            return 2
+        selected = [by_id[i] for i in ids if by_id[i].type == "broker"]
+    selected = _order_broker_sources(selected)
+    print(f"[CTCK] Thiếu {deficit}; quét {len(selected)} CTCK: "
+          f"{', '.join(s.id for s in selected)}")
+
+    for source in selected:
+        if not deficit:
+            break
+        filters = src_mod.CrawlFilters(categories=["company"],
+                                       tickers=sorted(deficit))
+        max_reports = max(1, min(args.broker_max_per_source,
+                                 sum(deficit.values()) * 2))
+        print(f"== [CTCK] {source.id} ({source.name}) | {source.seed_status} | "
+              f"mã thiếu: {', '.join(sorted(deficit))} | "
+              f"max_reports={max_reports}, max_pages={args.broker_max_pages}")
+        try:
+            summary = src_mod.crawl_source(
+                source, filters, max_reports=max_reports,
+                max_pages=args.broker_max_pages, dry_run=False,
+                timeout=args.broker_timeout)
+        except Exception as exc:  # nguồn lỗi không dừng pipeline
+            print(f"   -> LỖI nguồn {source.id}: {exc} (chạy tiếp nguồn sau)")
+            continue
+        print(f"   -> trang: {summary['pages_fetched']}, ứng viên: "
+              f"{summary['candidates']}, tải mới: {summary['downloaded']}, "
+              f"cache: {summary['skipped_cached']}, "
+              f"chỉ chi tiết: {summary['detail_only']}, lỗi: {summary['errors']}"
+              + (f", dừng: {summary['stopped_reason']}"
+                 if summary["stopped_reason"] else ""))
+        counts = _count_reports_per_ticker(data_dir, tickers)
+        deficit = _broker_deficit(counts, target)
+        print(f"[CTCK] Sau {source.id}: đã có {counts}"
+              + (f", còn thiếu {deficit}" if deficit else ", đã đủ mọi mã."))
+    if deficit:
+        print(f"[CTCK] Quét hết CTCK đã chọn, vẫn thiếu {deficit}. "
+              "Thử --broker-sources all hoặc bổ sung discovery bundle.")
+    return 0
+
+
 def cmd_pipeline(args: argparse.Namespace) -> int:
-    for step in (cmd_download, cmd_extract, cmd_learn_voice, cmd_brief):
+    for step in (cmd_download, cmd_broker_crawl, cmd_extract,
+                 cmd_learn_voice, cmd_brief):
         code = step(args)
         if code != 0:
             print(f"Dừng pipeline tại {step.__name__} (mã {code}).")
             return code
-    print("Pipeline hoàn tất: tải -> trích xuất -> học giọng văn -> brief.")
+    print("Pipeline hoàn tất: tải tổng hợp -> crawl CTCK bổ sung -> "
+          "trích xuất -> học giọng văn -> brief.")
     return 0
 
 
@@ -632,7 +754,30 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--insecure-ssl", action="store_true", default=core.DEFAULT_SSL_INSECURE)
     p.add_argument("--no-cache", action="store_true")
     p.add_argument("--strict-ticker-scan", action="store_true")
+    p.add_argument("--broker-sources", default="auto",
+                   help="CTCK bổ sung khi mã còn thiếu báo cáo: auto = CTCK "
+                        "verified_seed, all = mọi CTCK enabled, hoặc id cách "
+                        "nhau bằng dấu phẩy")
+    p.add_argument("--no-brokers", action="store_true",
+                   help="Tắt tầng crawl CTCK, chỉ CafeF/Vietstock")
+    p.add_argument("--broker-max-pages", type=int, default=12,
+                   help="Số trang tối đa quét mỗi CTCK")
+    p.add_argument("--broker-max-per-source", type=int, default=20,
+                   help="Số ứng viên tối đa lấy mỗi CTCK")
+    p.add_argument("--broker-timeout", type=float, default=30.0)
     p.set_defaults(func=cmd_pipeline)
+
+    p = sub.add_parser("broker-crawl",
+                       help="Chỉ chạy tầng crawl CTCK bổ sung theo mã")
+    common(p)
+    p.add_argument("--max-per-ticker", type=int, default=20,
+                   help="Mục tiêu số báo cáo/mã để tính phần thiếu")
+    p.add_argument("--broker-sources", default="auto")
+    p.add_argument("--no-brokers", action="store_true")
+    p.add_argument("--broker-max-pages", type=int, default=12)
+    p.add_argument("--broker-max-per-source", type=int, default=20)
+    p.add_argument("--broker-timeout", type=float, default=30.0)
+    p.set_defaults(func=cmd_broker_crawl)
 
     # --- Đa nguồn v2: registry CTCK + môi trường crawl riêng từng nguồn ---
     p = sub.add_parser("sources", help="Registry nguồn crawl (CafeF, Vietstock, các CTCK)")

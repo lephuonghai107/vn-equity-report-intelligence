@@ -50,6 +50,7 @@ Chạy từng bước:
 
 ```bash
 python -m report_intel.cli download --tickers DHC,BCM --max-per-ticker 20
+python -m report_intel.cli broker-crawl --tickers DHC,BCM --max-per-ticker 20
 python -m report_intel.cli extract --tickers DHC,BCM
 python -m report_intel.cli learn-voice --tickers DHC,BCM
 python -m report_intel.cli brief --tickers DHC,BCM
@@ -60,6 +61,15 @@ Tùy chọn tải quan trọng: `--lookback-days 365`, `--max-pages 200`,
 thì dừng), `--selenium` (click phân trang thật, cần Chrome),
 `--strict-ticker-scan` (mở trang chi tiết mọi báo cáo để xác nhận mã),
 `--all-tickers` (tải mọi mã như bản gốc).
+
+Pipeline có thêm tầng crawl CTCK theo mã: sau CafeF/Vietstock, mã nào chưa
+đủ `--max-per-ticker` báo cáo (đếm khử trùng sha256) sẽ được bổ sung từ các
+CTCK trong registry, lọc đúng mã và category doanh nghiệp, dừng ngay khi đủ.
+Mặc định `--broker-sources auto` chỉ quét CTCK `verified_seed` (SSI, Vietcap,
+HSC, TCBS, VNDIRECT, VCBS); `--broker-sources all` quét mọi CTCK enabled,
+`--broker-sources ssi,mbs` chọn nguồn cụ thể, `--no-brokers` tắt tầng này.
+Giới hạn mỗi CTCK: `--broker-max-pages 12`, `--broker-max-per-source 20`.
+Nguồn lỗi/rate-limit chỉ dừng nguồn đó, pipeline vẫn trích xuất phần đã có.
 
 ## Đa nguồn: CafeF, Vietstock, Vietcap, MBS, SSI, HSC, TCBS và các CTCK (v2)
 

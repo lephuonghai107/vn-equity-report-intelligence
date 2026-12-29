@@ -48,6 +48,10 @@ theo từng mã). Hai repo bổ trợ nhau, không trộn lẫn vai trò.
   mặc định dry-run/doctor trước.
 - File + state + metadata từng môi trường không commit; `source_internal`
   vẫn chỉ truy vết nội bộ, không nêu tên CTCK nguồn trên báo cáo xuất bản.
+- Pipeline gồm tầng crawl CTCK theo mã (`cmd_broker_crawl`): CafeF/Vietstock
+  xong, mã còn thiếu so với `--max-per-ticker` (đếm khử trùng sha256) mới
+  quét CTCK, mặc định `verified_seed`, `--broker-sources all` mới quét mọi
+  CTCK enabled; dừng khi đủ, nguồn lỗi không dừng pipeline.
 - Discovery bundle (bổ sung 29/12/2026 từ repo BAO-CAO-DOANH-NGHIEP_LONG,
   chi tiết `docs/CRAWL_SUPPLEMENT.md`): ID/URL do agent/trình duyệt phát hiện
   nạp qua `bundle --input discovery.json`, manifest ghi mức truy cập trung

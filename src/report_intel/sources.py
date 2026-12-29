@@ -12,6 +12,8 @@ mỗi nguồn một môi trường `environments/<id>/` với state SQLite riên
 from __future__ import annotations
 
 import csv
+import heapq
+import itertools
 import hashlib
 import json
 import re
@@ -579,7 +581,7 @@ class EnvState:
             return False
         with sqlite3.connect(self.db_path) as con:
             row = con.execute(
-                "SELECT 1 FROM reports WHERE file_url=? AND status='downloaded'",
+                "SELECT 1 FROM reports WHERE file_url=? AND status IN ('downloaded','skipped_cached')",
                 (file_url,)).fetchone()
         return row is not None
 
@@ -695,7 +697,7 @@ def _download_candidate(client: HttpClient, cand: ReportCandidate, root: Path,
 
 def crawl_source(source: Source, filters: Optional[CrawlFilters] = None, *,
                  root: Path = ROOT, max_reports: int = 20, max_pages: int = 10,
-                 max_depth: int = 2, dry_run: bool = False,
+                 max_depth: int = 3, dry_run: bool = False,
                  delay: Optional[float] = None, timeout: float = 15.0,
                  discovery: bool = True, session=None,
                  sectors: Optional[Sequence[Sector]] = None,
@@ -714,16 +716,34 @@ def crawl_source(source: Source, filters: Optional[CrawlFilters] = None, *,
                "downloaded": 0, "skipped_cached": 0, "detail_only": 0,
                "invalid": 0, "errors": 0, "stopped_reason": "", "items": []}
     candidates: Dict[str, ReportCandidate] = {}
-    queue: deque = deque()
+    queue: list = []
+    _seq = itertools.count()
+    _cat_rank = {"industry": 0, "strategy": 1, "macro": 1, "market": 1}
+
+    def push(url: str, depth: int, hint: str, title: str = "") -> None:
+        rank = _cat_rank.get(classify_category(title, url, hint), 2)
+        heapq.heappush(queue, (depth, rank, -detail_score(url), next(_seq),
+                               url, hint))
+
     visited = set()
     seed_urls = {seed.url for seed in source.seeds}
     pagination_done = set()
     retried_seeds = set()
     for seed in source.seeds:
-        queue.append((seed.url, 0, seed.category))
+        push(seed.url, 0, seed.category)
 
     def add_candidate(cand: ReportCandidate) -> None:
         if cand.key and cand.key not in candidates and candidate_matches(cand, filters):
+            # Lọc theo mã: tiêu đề/URL chứa đúng một mã trong bộ lọc thì gán
+            # mã đó, tránh detect_ticker bắt nhầm mã khác đứng trước.
+            if filters.tickers and cand.ticker not in filters.tickers:
+                hay = f"{cand.title} {unquote(cand.file_url)} {unquote(cand.detail_url)}".upper()
+                hits = [t for t in filters.tickers
+                        if re.search(rf"(?<![A-Z0-9]){re.escape(t)}(?![A-Z0-9])", hay)]
+                if len(hits) == 1:
+                    cand.ticker = hits[0]
+                    if cand.category == "other":
+                        cand.category = "company"
             candidates[cand.key] = cand
 
     try:
@@ -735,15 +755,15 @@ def crawl_source(source: Source, filters: Optional[CrawlFilters] = None, *,
                 if url.lower().split("?")[0].endswith(FILE_EXTS):
                     add_candidate(_make_candidate(source, "", "", url, "all", sectors))
                 else:
-                    queue.append((url, 1, "all"))
+                    push(url, 1, "all")
             for url, title in discover_wp_json(client, source, log):
                 if domain_allowed(url, source.allowed_domains):
                     add_candidate(_make_candidate(source, title, url, "", "all", sectors))
-                    queue.append((url, 1, "all"))
+                    push(url, 1, "all")
 
         while queue and summary["pages_fetched"] < max_pages \
-                and len(candidates) < max_reports * 3:
-            url, depth, hint = queue.popleft()
+                and len(candidates) < max_reports * 10:
+            depth, _rank, _score, _n, url, hint = heapq.heappop(queue)
             if url in visited or not domain_allowed(url, source.allowed_domains):
                 continue
             visited.add(url)
@@ -758,7 +778,7 @@ def crawl_source(source: Source, filters: Optional[CrawlFilters] = None, *,
                 if url in seed_urls and url not in retried_seeds:
                     retried_seeds.add(url)
                     visited.discard(url)
-                    queue.appendleft((url, depth, hint))
+                    push(url, depth, hint)
                     log(f"  [thử lại seed 1 lần] {url}: {exc}")
                     continue
                 summary["errors"] += 1
@@ -782,13 +802,12 @@ def crawl_source(source: Source, filters: Optional[CrawlFilters] = None, *,
                     add_candidate(_make_candidate(source, title, url, file_url, hint, sectors))
                 else:
                     log(f"  [ngoài allowed_domains] bỏ file {file_url}")
-            for detail_url, text in sorted(detail_links,
-                                           key=lambda x: -detail_score(x[0])):
+            for detail_url, text in detail_links:
                 if not domain_allowed(detail_url, source.allowed_domains):
                     continue
                 add_candidate(_make_candidate(source, text, detail_url, "", hint, sectors))
                 if depth < max_depth and detail_url not in visited:
-                    queue.append((detail_url, depth + 1, hint))
+                    push(detail_url, depth + 1, hint, text)
             # Phân trang: chỉ sinh biến thể sau khi seed listing tải thành công
             # và có liên kết, xếp sau trang chi tiết để không ăn ngân sách trang.
             if url in seed_urls and hint != "all" and url not in pagination_done \
@@ -796,7 +815,7 @@ def crawl_source(source: Source, filters: Optional[CrawlFilters] = None, *,
                 pagination_done.add(url)
                 for page_url in generate_pagination_urls(url, min(max_pages, 5)):
                     if page_url not in visited:
-                        queue.append((page_url, 0, hint))
+                        push(page_url, 2, hint)
     except RateLimited as exc:
         summary["stopped_reason"] = str(exc)
         log(f"  [DỪNG NGUỒN] {exc}. Tôn trọng giới hạn tốc độ, không thử lại dồn dập.")
