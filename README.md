@@ -136,6 +136,7 @@ Selenium/Chrome và cache SQLite phát huy tốt nhất ở đó.
 - Học giọng văn là học cách lập luận (kết luận trước, chuỗi nhân quả, mật độ
   số liệu, trình tự cấu trúc) qua chỉ số đo được và khung câu trừu tượng —
   không sao chép nguyên văn.
+- **Bắt buộc:** Phần phân tích trình bày thành đoạn văn phân tích chuyên sâu có cơ sở, không sáo rỗng, insights lồng ghép tự nhiên trong nội dung — không ghi từ “insights” hay nhãn tương tự vào sản phẩm. Áp dụng cho tất cả các slide, từ trang bìa đến trang khuyến cáo (disclaimer).
 - Trường nào không đọc được thì để trống và ghi vào phần thiếu dữ kiện;
   hệ thống không bịa số.
 

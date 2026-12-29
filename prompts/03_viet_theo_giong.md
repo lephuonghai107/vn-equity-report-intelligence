@@ -5,6 +5,7 @@ giọng văn cùng thư mục và số liệu nhà được cung cấp kèm theo
 
 Yêu cầu:
 
+- **Bắt buộc:** Phần phân tích trình bày thành đoạn văn phân tích chuyên sâu có cơ sở, không sáo rỗng, insights lồng ghép tự nhiên trong nội dung — không ghi từ “insights” hay nhãn tương tự vào sản phẩm. Áp dụng cho tất cả các slide, từ trang bìa đến trang khuyến cáo (disclaimer).
 - Kết luận có số ở câu đầu mỗi đoạn; tiêu đề là kết luận kèm cơ sở số liệu,
   không phải nhãn chủ đề hay câu hỏi.
 - Mỗi luận điểm theo chuỗi hiện tượng → nguyên nhân → số liệu → hệ quả đầu tư

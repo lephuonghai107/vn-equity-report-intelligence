@@ -27,6 +27,7 @@ không chứa dữ liệu trích xuất.
 4. Viết theo giọng đã học: kết luận có số ở đầu, chuỗi hiện tượng → nguyên
    nhân → số liệu → hệ quả → ngưỡng theo dõi, YoY kèm mọi dự phóng, rủi ro ở
    phần riêng với ngưỡng kích hoạt cụ thể.
+5. **Bắt buộc (chốt 29/12/2026):** Phần phân tích trình bày thành đoạn văn phân tích chuyên sâu có cơ sở, không sáo rỗng, insights lồng ghép tự nhiên trong nội dung — không ghi từ “insights” hay nhãn tương tự vào sản phẩm. Áp dụng cho tất cả các slide, từ trang bìa đến trang khuyến cáo (disclaimer). Mỗi đoạn phải có cơ sở số liệu và chuỗi nhân quả kiểm chứng được; câu nào không gắn được với số liệu, cơ chế hoặc ngưỡng theo dõi thì cắt.
 
 ## Ranh giới không được vượt
 
