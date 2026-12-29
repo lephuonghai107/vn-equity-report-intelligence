@@ -10,7 +10,7 @@ on:
       max_per_ticker:
         description: "Số báo cáo tối đa mỗi mã"
         required: false
-        default: "20"
+        default: "10"
       broker_sources:
         description: "Phạm vi CTCK bổ sung: auto = verified_seed, all = toàn bộ 28 CTCK, hoặc id cách nhau bằng dấu phẩy"
         required: false
@@ -43,7 +43,7 @@ jobs:
         env:
         
           TICKERS: ${{ inputs.tickers }}
-          MAX_PER_TICKER: ${{ inputs.max_per_ticker || '20' }}
+          MAX_PER_TICKER: ${{ inputs.max_per_ticker || '10' }}
           BROKER_SOURCES: ${{ inputs.broker_sources || 'auto' }}
         run: |
           if [ -n "$TICKERS" ]; then
