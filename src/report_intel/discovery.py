@@ -135,6 +135,7 @@ def normalize_item(raw: Dict, subject_type: str, subject_value: str) -> Dict:
         "id": str(raw["id"]) if raw.get("id") is not None else None,
         "pdf_url": raw.get("pdf_url"), "name": raw.get("name"),
         "local_path": raw.get("local_path"),
+        "reused": False,
         "path": None, "pages": None, "text_chars": None, "scanned": None,
         "sha256": None, "bytes": None, "duplicate_of": None,
         "access_level": "seen_not_retrieved",
@@ -143,10 +144,73 @@ def normalize_item(raw: Dict, subject_type: str, subject_value: str) -> Dict:
     }
 
 
+def _is_valid_pdf(path: Path) -> bool:
+    try:
+        return path.is_file() and path.stat().st_size > 0 \
+            and path.read_bytes()[:5] == b"%PDF-"
+    except OSError:
+        return False
+
+
+def _reuse_existing(entry: Dict, path: Path) -> Dict:
+    """Dùng lại PDF đã có trong kho, không tải mới (chốt 30/12/2026)."""
+    entry["path"] = str(path)
+    entry["reused"] = True
+    entry.update(_pdf_stats(path))
+    _set_access(entry, "full_text",
+                "PDF quét: cần đọc hình/OCR." if entry.get("scanned")
+                else "Sử dụng lại file đã có trong kho, không tải mới.")
+    return entry
+
+
+def _find_existing(entry: Dict, out_dir: Path,
+                   manifest_entries: Optional[List[Dict]] = None
+                   ) -> Optional[Path]:
+    """Tìm file đã có cho mục này: manifest cũ trước, rồi tên file xác định."""
+    for old in manifest_entries or []:
+        same_id = entry.get("id") and str(old.get("id") or "") == str(entry["id"])
+        same_pdf = entry.get("pdf_url") and old.get("pdf_url") == entry["pdf_url"]
+        same_url = entry.get("url") and old.get("url") == entry["url"]
+        if same_id or same_pdf or same_url:
+            old_path = Path(str(old.get("path") or ""))
+            if _is_valid_pdf(old_path):
+                return old_path
+            # Manifest ghi đường dẫn tuyệt đối của máy cũ: thử tên file
+            # trong thư mục đích hiện tại.
+            candidate = out_dir / old_path.name
+            if old_path.name and _is_valid_pdf(candidate):
+                return candidate
+    names = []
+    if entry.get("name"):
+        names.append(str(entry["name"]))
+    rid = None
+    try:
+        rid = vietstock_id(entry.get("id") or entry.get("pdf_url")
+                           or entry.get("url") or "")
+    except (ValueError, TypeError):
+        rid = None
+    if rid:
+        names.append(f"vietstock-{rid}.pdf")
+    if entry.get("title"):
+        names.append(_slug(entry["title"]) + ".pdf")
+    for name in names:
+        candidate = out_dir / name
+        if _is_valid_pdf(candidate):
+            return candidate
+    return None
+
+
 def process_item(entry: Dict, out_dir: Path, blocked_hosts: set,
-                 delay: float = 1.5) -> Dict:
+                 delay: float = 1.5,
+                 manifest_entries: Optional[List[Dict]] = None) -> Dict:
     url = entry.get("pdf_url") or entry.get("url") or ""
     host = urlparse(url).netloc
+    # File đã có trong kho thì dùng lại ngay, kể cả khi host đang bị chặn:
+    # không cần chạm mạng cho báo cáo đã tải rồi.
+    existing = None if entry.get("local_path") else _find_existing(
+        entry, out_dir, manifest_entries)
+    if existing is not None:
+        return _reuse_existing(entry, existing)
     if host and host in blocked_hosts:
         _set_access(entry, "locked",
                     f"Host {host} đã trả 401/403/429 trong lần chạy này; dừng nguồn.")
@@ -156,6 +220,7 @@ def process_item(entry: Dict, out_dir: Path, blocked_hosts: set,
         if entry.get("local_path"):
             lp = Path(entry["local_path"])
             entry["path"] = str(lp)
+            entry["reused"] = True
             entry["bytes"] = lp.stat().st_size
             entry["sha256"] = hashlib.sha256(lp.read_bytes()).hexdigest()
             if lp.suffix.lower() == ".pdf":
@@ -205,10 +270,20 @@ def run_bundle(items: List[Dict], subject_type: str, subject_value: str,
     """Tải theo discovery JSON, khử trùng sha256, ghi manifest.json."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    manifest_entries: List[Dict] = []
+    old_manifest = out_dir / "manifest.json"
+    if old_manifest.exists():
+        try:
+            loaded = json.loads(old_manifest.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                manifest_entries = loaded.get("entries") or []
+        except (OSError, json.JSONDecodeError):
+            manifest_entries = []
     entries, blocked = [], set()
     for raw in items:
         entries.append(process_item(normalize_item(raw, subject_type, subject_value),
-                                    out_dir, blocked, delay=delay))
+                                    out_dir, blocked, delay=delay,
+                                    manifest_entries=manifest_entries))
     seen_hash: Dict[str, int] = {}
     for idx, entry in enumerate(entries):
         h = entry.get("sha256")
@@ -222,7 +297,9 @@ def run_bundle(items: List[Dict], subject_type: str, subject_value: str,
     for entry in entries:
         summary[entry["access_level"]] = summary.get(entry["access_level"], 0) + 1
     manifest = {"subject": {"type": subject_type, "value": subject_value},
-                "summary_by_access": summary, "entries": entries}
+                "summary_by_access": summary,
+                "summary_reused": sum(1 for e in entries if e.get("reused")),
+                "entries": entries}
     (out_dir / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     return manifest
