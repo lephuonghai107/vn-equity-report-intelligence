@@ -29,6 +29,32 @@ không chứa dữ liệu trích xuất.
    phần riêng với ngưỡng kích hoạt cụ thể.
 5. **Bắt buộc (chốt 29/12/2026):** Phần phân tích trình bày thành đoạn văn phân tích chuyên sâu có cơ sở, không sáo rỗng, insights lồng ghép tự nhiên trong nội dung — không ghi từ “insights” hay nhãn tương tự vào sản phẩm. Áp dụng cho tất cả các slide, từ trang bìa đến trang khuyến cáo (disclaimer). Mỗi đoạn phải có cơ sở số liệu và chuỗi nhân quả kiểm chứng được; câu nào không gắn được với số liệu, cơ chế hoặc ngưỡng theo dõi thì cắt.
 
+## Ưu tiên sử dụng lại dữ liệu đã có (bắt buộc, chốt 30/12/2026)
+
+- **Dữ liệu báo cáo đã có thì sử dụng lại, không tải mới.** Trước bất kỳ
+  lần quét/tải nào, kiểm kê kho hiện có: file hợp lệ trong `data/reports/`
+  (khử trùng sha256, loại file giả định dạng) cộng record đã trích xuất
+  trong `knowledge/<MÃ>/reports/` và text trong `data/text/`.
+- Đủ `--max-per-ticker` cho một mã thì **không quét nguồn cho mã đó nữa**;
+  thiếu mã nào chỉ tải bổ sung mã đó, chỉ phần còn thiếu. `pipeline` và
+  `download` mặc định đã làm vậy; tầng CTCK cũng chỉ bổ sung phần thiếu.
+- Chỉ khi người dùng chủ động yêu cầu kiểm tra báo cáo mới hơn mới dùng
+  `--refresh` (quét lại listing); ngay cả khi refresh, báo cáo đã biết
+  (cache theo report_url, file đã có, cùng file_url ở môi trường nguồn
+  khác, manifest/file của discovery bundle) vẫn bị bỏ qua, không tải lại.
+  Chỉ báo cáo chưa từng có mới được tải.
+- `extract` dùng lại JSON + text đã có khi file nguồn không đổi (khớp
+  `source_sha256`); chỉ file mới/file đã đổi mới trích xuất lại,
+  `--force`/`--force-extract` mới làm lại toàn bộ. Chỉ mục
+  `knowledge/index.*` gom từ toàn bộ record đã có, chạy một mã không xóa
+  chỉ mục mã khác.
+- State ghi đã tải nhưng file không còn/không hợp lệ thì không tính là đã
+  có: tải lại đúng file đó. Ngược lại file hợp lệ đã nằm trong kho thì
+  tính là đã có kể cả khi state/cache bị mất.
+- GitHub Actions khôi phục kho qua `actions/cache` giữa các lần chạy
+  (không commit PDF/text vào git); lần chạy theo lịch dùng `--refresh`
+  để phát hiện báo cáo mới nhưng vẫn bỏ qua báo cáo đã có trong cache.
+
 ## Ranh giới không được vượt
 
 - Không sao chép nguyên văn đoạn văn, tiêu đề hay cấu trúc độc quyền của báo
