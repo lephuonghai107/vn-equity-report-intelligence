@@ -576,14 +576,34 @@ class EnvState:
                 " status TEXT, first_seen TEXT,"
                 " PRIMARY KEY (file_url, url))")
 
-    def known_downloaded(self, file_url: str) -> bool:
+    def known_local_file(self, file_url: str) -> Optional[Path]:
+        """File đã tải cho URL này nếu còn tồn tại và hợp lệ trong kho.
+
+        State ghi đã tải nhưng file đã bị xóa/hỏng thì trả None để tải lại,
+        không dùng lại một bản ghi rỗng.
+        """
         if not file_url:
-            return False
+            return None
         with sqlite3.connect(self.db_path) as con:
             row = con.execute(
-                "SELECT 1 FROM reports WHERE file_url=? AND status IN ('downloaded','skipped_cached')",
+                "SELECT local_file FROM reports WHERE file_url=? "
+                "AND status IN ('downloaded','skipped_cached') "
+                "AND local_file IS NOT NULL AND local_file != ''",
                 (file_url,)).fetchone()
-        return row is not None
+        if not row:
+            return None
+        path = Path(row[0])
+        if not path.is_file() or path.stat().st_size == 0:
+            return None
+        ext = path.suffix.lower()
+        try:
+            head = path.read_bytes()[:16]
+        except OSError:
+            return None
+        return path if magic_ok(ext, head) else None
+
+    def known_downloaded(self, file_url: str) -> bool:
+        return self.known_local_file(file_url) is not None
 
     def upsert(self, cand: ReportCandidate) -> None:
         with sqlite3.connect(self.db_path) as con:
@@ -662,6 +682,37 @@ def _make_candidate(source: Source, title: str, detail_url: str, file_url: str,
 
 
 # ------------------------------------------------------------------- crawl
+
+def _existing_download_for_url(root: Path, file_url: str) -> Optional[Path]:
+    """Cùng một file_url đã tải ở môi trường nguồn khác thì dùng lại file đó."""
+    if not file_url:
+        return None
+    env_root = root / "environments"
+    if not env_root.exists():
+        return None
+    for db_path in sorted(env_root.glob("*/state.sqlite")):
+        try:
+            with sqlite3.connect(f"file:{db_path}?mode=ro", uri=True) as con:
+                row = con.execute(
+                    "SELECT local_file FROM reports WHERE file_url=? "
+                    "AND status IN ('downloaded','skipped_cached') "
+                    "AND local_file IS NOT NULL AND local_file != ''",
+                    (file_url,)).fetchone()
+        except sqlite3.Error:
+            continue
+        if not row:
+            continue
+        path = Path(row[0])
+        if path.is_file() and path.stat().st_size > 0:
+            try:
+                head = path.read_bytes()[:16]
+            except OSError:
+                continue
+            if magic_ok(path.suffix.lower(), head):
+                return path
+    return None
+
+
 def _download_candidate(client: HttpClient, cand: ReportCandidate, root: Path,
                         log: LogFn) -> None:
     ext = Path(urlparse(cand.file_url).path).suffix.lower() or ".pdf"
@@ -670,10 +721,12 @@ def _download_candidate(client: HttpClient, cand: ReportCandidate, root: Path,
     folder.mkdir(parents=True, exist_ok=True)
     prefix = cand.report_date or date.today().isoformat()
     dest = folder / f"{prefix}_{slugify(cand.title)}{ext}"
-    if dest.exists():
+    if dest.exists() and dest.stat().st_size > 0 \
+            and magic_ok(ext, dest.read_bytes()[:16]):
+        # File đã có trong kho: dùng lại, không tải mới.
         cand.local_file = str(dest)
         cand.sha256 = hashlib.sha256(dest.read_bytes()).hexdigest()
-        cand.status = "downloaded"
+        cand.status = "skipped_cached"
         return
     resp = client.get(cand.file_url, stream=True)
     if resp.status_code != 200:
@@ -831,10 +884,16 @@ def crawl_source(source: Source, filters: Optional[CrawlFilters] = None, *,
         if taken >= max_reports:
             break
         taken += 1
+        existing = None
+        if cand.file_url:
+            existing = state.known_local_file(cand.file_url) \
+                or _existing_download_for_url(root, cand.file_url)
         if not cand.file_url:
             cand.status = "detail_only"
             summary["detail_only"] += 1
-        elif state.known_downloaded(cand.file_url):
+        elif existing is not None:
+            cand.local_file = str(existing)
+            cand.sha256 = hashlib.sha256(existing.read_bytes()).hexdigest()
             cand.status = "skipped_cached"
             summary["skipped_cached"] += 1
         elif dry_run:
@@ -859,6 +918,8 @@ def crawl_source(source: Source, filters: Optional[CrawlFilters] = None, *,
                 log(f"  [tải lỗi] {cand.file_url}: {exc}")
             if cand.status == "downloaded":
                 summary["downloaded"] += 1
+            elif cand.status == "skipped_cached":
+                summary["skipped_cached"] += 1
             elif cand.status == "invalid":
                 summary["invalid"] += 1
         state.upsert(cand)
@@ -953,6 +1014,10 @@ python -m report_intel.cli crawl --source {source.id} --tickers DHC,BCM --max-re
 - File tải về: `data/reports/{source.id}/<category>/<TICKER|sector|_chung>/YYYY-MM-DD_<slug>.pdf`
   (không commit git).
 - Dedup + lịch sử: `environments/{source.id}/state.sqlite` (không commit).
+- Dữ liệu đã có thì sử dụng lại, không tải mới: file hợp lệ đã nằm trong kho,
+  hoặc cùng file_url đã tải ở môi trường nguồn khác, đều tính là
+  `skipped_cached`. State ghi đã tải nhưng file không còn/không hợp lệ thì
+  mới tải lại đúng file đó.
 - Metadata xuất mỗi lần chạy: `environments/{source.id}/metadata.csv` / `metadata.json`
   (không commit; `extract` đọc để gắn source_internal/category/sector).
 - Cấu hình nguồn: `source.yaml` trong thư mục này (bản sao từ `config/sources.yaml`;
