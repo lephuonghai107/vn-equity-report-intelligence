@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import re
 import sqlite3
@@ -99,6 +100,34 @@ def cmd_download(args: argparse.Namespace) -> int:
 
     out_dir = Path(args.output)
     core.ensure_dir(out_dir)
+
+    # Ưu tiên sử dụng lại kho đã có (chốt 30/12/2026): kiểm kê báo cáo hợp lệ
+    # đã tải, khử trùng sha256, TRƯỚC khi chạm mạng. Đủ mục tiêu thì bỏ qua
+    # hẳn bước quét nguồn; thiếu mã nào chỉ quét mã đó. Chỉ khi người dùng
+    # chủ động --refresh (hoặc --no-cache) mới quét lại để tìm báo cáo mới
+    # hơn, và ngay cả khi đó cache theo report_url/file vẫn chặn tải lại
+    # báo cáo đã biết.
+    refresh = bool(getattr(args, "refresh", False) or args.no_cache)
+    download_tickers = list(tickers)
+    if tickers and not args.all_tickers and args.max_per_ticker > 0:
+        existing = _count_reports_per_ticker(
+            out_dir, tickers, Path(args.knowledge))
+        deficit = _broker_deficit(existing, args.max_per_ticker)
+        print(f"[DÙNG LẠI] Kho đã có {existing} báo cáo hợp lệ "
+              f"(mục tiêu {args.max_per_ticker}/mã).")
+        if not refresh:
+            if not deficit:
+                print("[DÙNG LẠI] Mọi mã đã đủ báo cáo trong kho, "
+                      "bỏ qua tải mới. Thêm --refresh nếu muốn kiểm tra "
+                      "báo cáo mới hơn.")
+                return 0
+            download_tickers = [t for t in tickers if t in deficit]
+            print(f"[DÙNG LẠI] Chỉ tải bổ sung phần còn thiếu {deficit}; "
+                  "mã đã đủ không quét lại.")
+        else:
+            print("[REFRESH] Quét nguồn để tìm báo cáo mới hơn; báo cáo đã "
+                  "có trong cache/file sẽ được bỏ qua, không tải lại.")
+
     stop_event = threading.Event()
     lock = threading.Lock()
     cache_hits: Counter = Counter()
@@ -116,9 +145,10 @@ def cmd_download(args: argparse.Namespace) -> int:
                 print(f"AUTO STOP: cache mỗi nguồn đã đạt {args.cache_stop}.")
                 stop_event.set()
                 return
-        # Tự dừng 2: mọi mã trong watchlist đã đủ số báo cáo yêu cầu.
-        if tickers and args.max_per_ticker > 0 and all(
-                len(per_ticker_seen.get(t, set())) >= args.max_per_ticker for t in tickers):
+        # Tự dừng 2: mọi mã cần tải bổ sung đã đủ số báo cáo yêu cầu.
+        if download_tickers and args.max_per_ticker > 0 and all(
+                len(per_ticker_seen.get(t, set())) >= args.max_per_ticker
+                for t in download_tickers):
             print(f"AUTO STOP: mọi mã đã đủ {args.max_per_ticker} báo cáo.")
             stop_event.set()
 
@@ -147,17 +177,17 @@ def cmd_download(args: argparse.Namespace) -> int:
             log_func=lambda msg: print(msg, flush=True),
             item_func=on_item,
             stop_event=stop_event,
-            ticker_allowlist=None if args.all_tickers else tickers,
+            ticker_allowlist=None if args.all_tickers else download_tickers,
             strict_ticker_scan=args.strict_ticker_scan,
         )
-        crawler.ticker_universe.update(tickers)
+        crawler.ticker_universe.update(download_tickers)
         crawlers.append(crawler)
 
     if not args.selenium:
         print("Lưu ý: chưa bật --selenium. Listing vẫn đọc được, nhưng nút tải/"
               "phân trang dùng JS có thể cho INVALID_DOWNLOAD hoặc timeout; "
               "trên máy cá nhân nên bật --selenium như bản Tkinter gốc.")
-    print(f"Tải báo cáo cho: {', '.join(tickers) if tickers else 'TẤT CẢ MÃ'} | "
+    print(f"Tải báo cáo cho: {', '.join(download_tickers) if download_tickers else 'TẤT CẢ MÃ'} | "
           f"{start.isoformat()} -> {end.isoformat()} | nguồn: {args.sources} | "
           f"max_pages={args.max_pages}, cache_stop={args.cache_stop}, "
           f"max_per_ticker={args.max_per_ticker}")
@@ -179,7 +209,7 @@ def cmd_download(args: argparse.Namespace) -> int:
         core.export_combined_metadata(out_dir)
     print("Tổng kết trạng thái:", dict(status_counts))
     print("Số báo cáo hợp lệ theo mã:",
-          {t: len(per_ticker_seen.get(t, set())) for t in tickers} if tickers else "(mọi mã)")
+          {t: len(per_ticker_seen.get(t, set())) for t in download_tickers} if download_tickers else "(mọi mã)")
     return 0
 
 
@@ -230,20 +260,132 @@ def _metadata_by_filename(data_dir: Path) -> Dict[str, Dict[str, object]]:
     return meta
 
 
+
+def _text_root(data_dir: Path) -> Path:
+    """Thư mục text toàn văn tương ứng với kho báo cáo.
+
+    Kho chuẩn data/reports/... (kể cả thư mục con theo nguồn/ngành khi
+    extract riêng một folder) dùng chung data/text/. Kho tùy chỉnh ngoài
+    repo (kiểm thử/cache riêng) dùng thư mục text cạnh thư mục reports.
+    """
+    try:
+        data_dir.resolve().relative_to((ROOT / "data" / "reports").resolve())
+        return ROOT / "data" / "text"
+    except ValueError:
+        return data_dir.parent / "text"
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _load_reusable_record(path: Path, json_path: Path,
+                          text_path: Path) -> Optional[Dict[str, object]]:
+    """Record trích xuất đã có còn dùng lại được cho file nguồn này không.
+
+    Dùng lại khi JSON + text toàn văn đã tồn tại và file nguồn không đổi:
+    khớp sha256 đã lưu, hoặc (record cũ chưa có sha256) JSON mới hơn file
+    nguồn. File nguồn đổi nội dung thì trả None để trích xuất lại.
+    """
+    if not json_path.exists() or not text_path.exists() \
+            or text_path.stat().st_size == 0:
+        return None
+    try:
+        record = json.loads(json_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(record, dict):
+        return None
+    local_file = str(record.get("local_file") or "")
+    if local_file and Path(local_file).name != path.name:
+        return None
+    stored_sha = str(record.get("source_sha256") or "")
+    if stored_sha:
+        return record if stored_sha == _sha256_file(path) else None
+    if json_path.stat().st_mtime >= path.stat().st_mtime:
+        return record
+    return None
+
+
+def _index_rows_from_knowledge(knowledge: Path) -> List[Dict[str, object]]:
+    """Chỉ mục gom từ toàn bộ record đã có, không chỉ phần vừa chạy.
+
+    Chạy extract cho một mã không được xóa chỉ mục của các mã khác đã
+    trích xuất trước đó.
+    """
+    rows: List[Dict[str, object]] = []
+    if not knowledge.exists():
+        return rows
+    for json_path in sorted(knowledge.glob("*/reports/*.json")):
+        try:
+            record = json.loads(json_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(record, dict):
+            continue
+        local_file = str(record.get("local_file") or "")
+        rows.append({
+            "ticker": record.get("ticker") or "",
+            "category": record.get("category") or "",
+            "sector": record.get("sector") or "",
+            "source_internal": record.get("source_internal") or "",
+            "report_date": record.get("report_date") or "",
+            "title": record.get("title") or json_path.stem,
+            "rating": record.get("rating"),
+            "target_price_vnd": record.get("target_price_vnd"),
+            "upside_stated_pct": record.get("upside_stated_pct"),
+            "file": Path(local_file).name if local_file else json_path.name,
+        })
+    rows.sort(key=lambda r: (str(r["ticker"]), str(r["report_date"]),
+                             str(r["file"])))
+    return rows
+
+
+def _write_index(knowledge: Path, rows: List[Dict[str, object]]) -> None:
+    knowledge.mkdir(parents=True, exist_ok=True)
+    (knowledge / "index.json").write_text(
+        json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
+    with open(knowledge / "index.csv", "w", newline="",
+              encoding="utf-8-sig") as f:
+        writer = csv.DictWriter(
+            f, fieldnames=list(rows[0].keys()) if rows else
+            ["ticker", "report_date", "title", "rating",
+             "target_price_vnd", "upside_stated_pct", "file"])
+        writer.writeheader()
+        writer.writerows(rows)
+
+
 def cmd_extract(args: argparse.Namespace) -> int:
+    """Trích xuất báo cáo đã tải, ưu tiên dùng lại kết quả đã có.
+
+    File nguồn không đổi (khớp sha256, hoặc JSON cũ mới hơn file nguồn)
+    thì dùng lại JSON + text đã trích xuất, không đọc lại PDF. Chỉ file
+    mới/file đã đổi mới trích xuất; --force trích xuất lại toàn bộ.
+    """
     data_dir, knowledge = Path(args.output), Path(args.knowledge)
     watch = set() if getattr(args, "all", False) else {
         str(w["ticker"]) for w in resolve_watch(args)}
+    force = bool(getattr(args, "force", False)
+                 or getattr(args, "force_extract", False))
     meta = _metadata_by_filename(data_dir)
     files = [p for p in sorted(data_dir.rglob("*"))
              if p.is_file() and p.suffix.lower() in REPORT_EXTS
-             and "_selenium_tmp" not in p.parts]
+             and "_selenium_tmp" not in p.parts] if data_dir.exists() else []
     if not files:
+        rows = _index_rows_from_knowledge(knowledge)
+        if rows:
+            _write_index(knowledge, rows)
+            print(f"[DÙNG LẠI] Không có file báo cáo trong {data_dir}, "
+                  f"dùng lại {len(rows)} record đã trích xuất trong "
+                  f"{knowledge}. Chỉ mục: {knowledge / 'index.csv'}")
+            return 0
         print(f"Chưa có file báo cáo trong {data_dir}. Chạy download trước.")
         return 2
 
-    index_rows: List[Dict[str, object]] = []
-    done = skipped = 0
+    done = reused = skipped = 0
     for path in files:
         info = meta.get(path.name, {})
         # Ticker: metadata (lõi cũ hoặc environments/*) trước, rồi thư mục cha
@@ -257,6 +399,23 @@ def cmd_extract(args: argparse.Namespace) -> int:
         if watch and ticker not in watch:
             skipped += 1
             continue
+        text_path = _text_root(data_dir) / group / f"{path.stem}.txt"
+        json_path = knowledge / group / "reports" / f"{path.stem}.json"
+        record = None if force else _load_reusable_record(
+            path, json_path, text_path)
+        if record is not None:
+            reused += 1
+            if not record.get("source_sha256"):
+                # Bổ sung dấu vân tay cho record cũ để lần sau đối chiếu
+                # bằng sha256 thay vì thời gian sửa file.
+                record["source_sha256"] = _sha256_file(path)
+                record["source_bytes"] = path.stat().st_size
+                json_path.write_text(
+                    json.dumps(record, ensure_ascii=False, indent=2),
+                    encoding="utf-8")
+            print(f"[DÙNG LẠI] {group} | {record.get('report_date') or '-'} | "
+                  f"{str(record.get('title') or path.stem)[:80]}")
+            continue
         text, pages, method, warnings = read_document_text(path)
         record = {
             "ticker": ticker,
@@ -268,42 +427,27 @@ def cmd_extract(args: argparse.Namespace) -> int:
             "downloaded_from": info.get("downloaded_from") or "",
             "report_url": info.get("report_url") or "",
             "local_file": str(path),
+            "source_sha256": _sha256_file(path),
+            "source_bytes": path.stat().st_size,
             "pages": pages,
             "read_method": method,
             "read_warnings": warnings,
             **extract_report(text, str(info.get("title") or "")),
         }
-        text_dir = ROOT / "data" / "text" / group
-        text_dir.mkdir(parents=True, exist_ok=True)
-        (text_dir / f"{path.stem}.txt").write_text(text, encoding="utf-8")
-        out_dir = knowledge / group / "reports"
-        out_dir.mkdir(parents=True, exist_ok=True)
-        (out_dir / f"{path.stem}.json").write_text(
+        text_path.parent.mkdir(parents=True, exist_ok=True)
+        text_path.write_text(text, encoding="utf-8")
+        json_path.parent.mkdir(parents=True, exist_ok=True)
+        json_path.write_text(
             json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
-        index_rows.append({
-            "ticker": ticker, "category": category, "sector": sector,
-            "source_internal": record["source_internal"],
-            "report_date": record["report_date"],
-            "title": record["title"], "rating": record["rating"],
-            "target_price_vnd": record["target_price_vnd"],
-            "upside_stated_pct": record["upside_stated_pct"],
-            "file": path.name,
-        })
         done += 1
         print(f"[EXTRACT] {group} | {category or '-'} | {record['report_date']} | "
               f"{str(record['title'])[:80]}")
 
-    knowledge.mkdir(parents=True, exist_ok=True)
-    (knowledge / "index.json").write_text(
-        json.dumps(index_rows, ensure_ascii=False, indent=2), encoding="utf-8")
-    with open(knowledge / "index.csv", "w", newline="", encoding="utf-8-sig") as f:
-        writer = csv.DictWriter(f, fieldnames=list(index_rows[0].keys()) if index_rows else
-                                ["ticker", "report_date", "title", "rating",
-                                 "target_price_vnd", "upside_stated_pct", "file"])
-        writer.writeheader()
-        writer.writerows(index_rows)
-    print(f"Đã trích xuất {done} báo cáo, bỏ qua {skipped} file ngoài watchlist. "
-          f"Chỉ mục: {knowledge / 'index.csv'}")
+    rows = _index_rows_from_knowledge(knowledge)
+    _write_index(knowledge, rows)
+    print(f"Đã trích xuất mới {done} báo cáo, dùng lại {reused} record đã có, "
+          f"bỏ qua {skipped} file ngoài watchlist. "
+          f"Chỉ mục {len(rows)} record: {knowledge / 'index.csv'}")
     return 0
 
 
@@ -330,7 +474,8 @@ def _tickers_in_knowledge(knowledge: Path) -> List[str]:
 # ------------------------------------------------------------- learn voice
 def cmd_learn_voice(args: argparse.Namespace) -> int:
     knowledge = Path(args.knowledge)
-    text_root = ROOT / "data" / "text"
+    # Dùng lại đúng kho text đã trích xuất thay vì đọc lại PDF.
+    text_root = _text_root(Path(args.output))
     wanted = (_tickers_in_knowledge(knowledge) if getattr(args, "all", False)
               else [str(w["ticker"]) for w in resolve_watch(args)]
               or _tickers_in_knowledge(knowledge))
@@ -381,34 +526,54 @@ def cmd_brief(args: argparse.Namespace) -> int:
 
 
 # ------------------------------------------------- crawl CTCK theo mã (pipeline)
-def _count_reports_per_ticker(data_dir: Path, tickers: List[str]) -> Dict[str, int]:
+def _count_reports_per_ticker(data_dir: Path, tickers: List[str],
+                              knowledge: Optional[Path] = None) -> Dict[str, int]:
     """Đếm báo cáo hợp lệ đã có theo mã, khử trùng bằng sha256 nội dung.
 
     Một báo cáo tải từ cả nguồn tổng hợp lẫn CTCK chỉ tính một lần. Mã của
     file lấy từ metadata (lõi cũ/environments) hoặc thư mục cha tên mã.
+    File giả định dạng (HTML/icon đội lốt PDF) không tính là đã có.
+    Record đã trích xuất trong knowledge/ cũng tính là dữ liệu đã có, kể
+    cả khi file PDF gốc không còn, để không tải lại thứ đã đọc rồi.
     """
-    import hashlib
-
     wanted = {t.upper() for t in tickers}
     meta = _metadata_by_filename(data_dir)
     seen: Dict[str, set] = {t: set() for t in wanted}
-    if not data_dir.exists():
-        return {t: 0 for t in wanted}
-    for path in sorted(data_dir.rglob("*")):
-        if not path.is_file() or path.suffix.lower() not in REPORT_EXTS \
-                or "_selenium_tmp" in path.parts:
-            continue
-        info = meta.get(path.name, {})
-        ticker = str(info.get("ticker") or "").upper()
-        if ticker not in wanted and path.parent.name.upper() in wanted:
-            ticker = path.parent.name.upper()
-        if ticker not in wanted:
-            continue
-        try:
-            digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        except OSError:
-            continue
-        seen[ticker].add(digest)
+    file_names: Dict[str, set] = {t: set() for t in wanted}
+    if data_dir.exists():
+        for path in sorted(data_dir.rglob("*")):
+            if not path.is_file() or path.suffix.lower() not in REPORT_EXTS \
+                    or "_selenium_tmp" in path.parts:
+                continue
+            info = meta.get(path.name, {})
+            ticker = str(info.get("ticker") or "").upper()
+            if ticker not in wanted and path.parent.name.upper() in wanted:
+                ticker = path.parent.name.upper()
+            if ticker not in wanted:
+                continue
+            ok, _reason = core.validate_downloaded_file(path, None)
+            if not ok:
+                continue
+            try:
+                digest = _sha256_file(path)
+            except OSError:
+                continue
+            seen[ticker].add(digest)
+            file_names[ticker].add(path.name)
+    if knowledge is not None:
+        for ticker in wanted:
+            for record in _load_records(knowledge, ticker):
+                sha = str(record.get("source_sha256") or "")
+                if sha and sha in seen[ticker]:
+                    continue
+                local_file = str(record.get("local_file") or "")
+                if local_file and Path(local_file).name in file_names[ticker]:
+                    continue
+                identity = sha or "|".join(str(record.get(k) or "") for k in
+                                           ("report_date", "title",
+                                            "target_price_vnd"))
+                if identity.strip("|"):
+                    seen[ticker].add(f"record:{identity}")
     return {t: len(seen[t]) for t in wanted}
 
 
@@ -439,7 +604,8 @@ def cmd_broker_crawl(args: argparse.Namespace) -> int:
         return 0
     target = args.max_per_ticker if args.max_per_ticker > 0 else 20
     data_dir = Path(args.output)
-    counts = _count_reports_per_ticker(data_dir, tickers)
+    counts = _count_reports_per_ticker(
+        data_dir, tickers, Path(args.knowledge))
     deficit = _broker_deficit(counts, target)
     print(f"[CTCK] Đã có {counts} (mục tiêu {target}/mã).")
     if not deficit:
@@ -490,7 +656,8 @@ def cmd_broker_crawl(args: argparse.Namespace) -> int:
               f"chỉ chi tiết: {summary['detail_only']}, lỗi: {summary['errors']}"
               + (f", dừng: {summary['stopped_reason']}"
                  if summary["stopped_reason"] else ""))
-        counts = _count_reports_per_ticker(data_dir, tickers)
+        counts = _count_reports_per_ticker(
+            data_dir, tickers, Path(args.knowledge))
         deficit = _broker_deficit(counts, target)
         print(f"[CTCK] Sau {source.id}: đã có {counts}"
               + (f", còn thiếu {deficit}" if deficit else ", đã đủ mọi mã."))
@@ -678,7 +845,8 @@ def cmd_bundle(args: argparse.Namespace) -> int:
         return 2
     manifest = run_bundle(items, subject_type, subject_value,
                           Path(args.out), delay=args.delay)
-    print(f"Bundle {subject_value}: {len(manifest['entries'])} mục, "
+    print(f"Bundle {subject_value}: {len(manifest['entries'])} mục "
+          f"(dùng lại {manifest.get('summary_reused', 0)} file đã có), "
           f"theo mức truy cập {manifest['summary_by_access']}")
     print(f"Manifest: {Path(args.out) / 'manifest.json'}")
     return 0
@@ -725,6 +893,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="Bật Selenium click phân trang + fallback tải JS (cần Chrome)")
     p.add_argument("--insecure-ssl", action="store_true", default=core.DEFAULT_SSL_INSECURE)
     p.add_argument("--no-cache", action="store_true")
+    p.add_argument("--refresh", action="store_true",
+                   help="Quét lại nguồn để tìm báo cáo mới hơn; mặc định "
+                        "dùng lại kho đã có và bỏ qua tải khi đã đủ "
+                        "--max-per-ticker. Báo cáo đã biết vẫn không tải lại")
     p.add_argument("--strict-ticker-scan", action="store_true",
                    help="Mở trang chi tiết mọi báo cáo để xác nhận mã (chậm nhưng chắc)")
     p.set_defaults(func=cmd_download)
@@ -737,6 +909,10 @@ def build_parser() -> argparse.ArgumentParser:
             ("self-test", cmd_self_test, "Kiểm thử offline bằng dữ liệu mẫu")):
         p = sub.add_parser(name, help=help_text)
         common(p)
+        if name == "extract":
+            p.add_argument("--force", action="store_true",
+                           help="Trích xuất lại toàn bộ; mặc định dùng lại "
+                                "record/text đã có khi file nguồn không đổi")
         p.set_defaults(func=func)
 
     p = sub.add_parser("pipeline", help="Chạy đủ: tải -> trích xuất -> học giọng văn -> brief")
@@ -753,6 +929,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--selenium", action="store_true")
     p.add_argument("--insecure-ssl", action="store_true", default=core.DEFAULT_SSL_INSECURE)
     p.add_argument("--no-cache", action="store_true")
+    p.add_argument("--refresh", action="store_true",
+                   help="Quét lại nguồn tổng hợp để tìm báo cáo mới hơn; "
+                        "mặc định dùng lại kho đã có, chỉ tải phần còn thiếu")
+    p.add_argument("--force-extract", action="store_true",
+                   help="Trích xuất lại toàn bộ thay vì dùng lại record đã có")
     p.add_argument("--strict-ticker-scan", action="store_true")
     p.add_argument("--broker-sources", default="auto",
                    help="CTCK bổ sung khi mã còn thiếu báo cáo: auto = CTCK "
