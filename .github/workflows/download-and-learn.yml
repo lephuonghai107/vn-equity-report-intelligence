@@ -15,12 +15,24 @@ on:
         description: "Phạm vi CTCK bổ sung: auto = verified_seed, all = toàn bộ 28 CTCK, hoặc id cách nhau bằng dấu phẩy"
         required: false
         default: "auto"
+      refresh:
+        description: "Quét lại nguồn để tìm báo cáo mới hơn (mặc định dùng lại kho đã có, chỉ tải phần còn thiếu; báo cáo đã biết không tải lại)"
+        required: false
+        type: boolean
+        default: false
   schedule:
     # 01:30 UTC = 08:30 giờ Việt Nam, thứ Hai đến thứ Sáu.
+    # Lần chạy theo lịch có refresh để phát hiện báo cáo mới, nhưng kho
+    # cache được khôi phục trước nên báo cáo đã có chỉ bị bỏ qua
+    # (skipped_cached), không tải lại.
     - cron: "30 1 * * 1-5"
 
 permissions:
   contents: read
+
+concurrency:
+  group: report-intel-pipeline
+  cancel-in-progress: false
 
 jobs:
   pipeline:
@@ -32,6 +44,23 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      # Giữ kho báo cáo/dữ liệu đã có giữa các lần chạy để sử dụng lại
+      # thay vì tải mới từ đầu. Cache của Actions không phải commit:
+      # PDF/text toàn văn vẫn không vào git.
+      - name: Khôi phục kho báo cáo đã có
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/reports
+            data/text
+            knowledge
+            environments/*/state.sqlite
+            environments/*/metadata.json
+            environments/*/metadata.csv
+          key: report-intel-v1-${{ inputs.tickers || 'watchlist' }}-${{ inputs.max_per_ticker || '10' }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            report-intel-v1-${{ inputs.tickers || 'watchlist' }}-${{ inputs.max_per_ticker || '10' }}-
+            report-intel-v1-
       - name: Cài thư viện
         run: |
           python -m pip install -r requirements.txt
@@ -41,16 +70,20 @@ jobs:
         run: PYTHONPATH=src python -m report_intel.cli self-test
       - name: Chạy pipeline
         env:
-        
+
           TICKERS: ${{ inputs.tickers }}
           MAX_PER_TICKER: ${{ inputs.max_per_ticker || '10' }}
           BROKER_SOURCES: ${{ inputs.broker_sources || 'auto' }}
+          REFRESH: ${{ github.event_name == 'schedule' || inputs.refresh }}
         run: |
+          ARGS=(--max-per-ticker "$MAX_PER_TICKER" --selenium --broker-sources "$BROKER_SOURCES")
           if [ -n "$TICKERS" ]; then
-            PYTHONPATH=src python -m report_intel.cli pipeline --tickers "$TICKERS" --max-per-ticker "$MAX_PER_TICKER" --selenium --broker-sources "$BROKER_SOURCES"
-          else
-            PYTHONPATH=src python -m report_intel.cli pipeline --max-per-ticker "$MAX_PER_TICKER" --selenium --broker-sources "$BROKER_SOURCES"
+            ARGS+=(--tickers "$TICKERS")
           fi
+          if [ "$REFRESH" = "true" ]; then
+            ARGS+=(--refresh)
+          fi
+          PYTHONPATH=src python -m report_intel.cli pipeline "${ARGS[@]}"
       - name: Đóng gói brief và hồ sơ giọng văn
         if: always()
         uses: actions/upload-artifact@v4
