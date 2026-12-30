@@ -14,6 +14,12 @@ python -m report_intel.cli download --tickers DHC,BCM
 - CafeF và Vietstock chạy song song, lưu chung `data/reports/YYYY/TICKER/`.
 - Chỉ tải mã trong watchlist; mã nhận diện từ tiêu đề/mô tả và trang chi tiết.
   Khi nghi ngờ nhận diện sai, thêm `--strict-ticker-scan`.
+- **Dữ liệu đã có thì sử dụng lại, không tải mới:** trước khi quét nguồn,
+  hệ thống kiểm kê kho `data/reports/` + record đã trích xuất trong
+  `knowledge/` (khử trùng sha256). Mã đã đủ `--max-per-ticker` thì bỏ qua
+  hẳn bước tải; mã còn thiếu chỉ tải bổ sung phần thiếu. Chỉ khi thêm
+  `--refresh` mới quét lại để tìm báo cáo mới hơn, và khi đó báo cáo đã
+  biết vẫn bị bỏ qua qua cache/file, chỉ báo cáo chưa từng có mới tải.
 - Cache SQLite giúp lần sau chỉ tải báo cáo mới. Tự dừng khi cache mỗi nguồn
   đạt 50 (`--cache-stop`) hoặc mọi mã đủ `--max-per-ticker` báo cáo.
 - Nút tải dùng JS thì bật `--selenium` (cần Chrome + requirements-optional).
@@ -24,7 +30,10 @@ python -m report_intel.cli download --tickers DHC,BCM
 python -m report_intel.cli extract --tickers DHC,BCM
 ```
 
-Mỗi báo cáo thành một JSON trong `knowledge/<MÃ>/reports/` gồm khuyến nghị,
+File nguồn không đổi thì dùng lại JSON + text đã trích xuất (đối chiếu
+`source_sha256`), không đọc lại PDF; chỉ file mới/file đã đổi mới trích
+xuất, `--force` mới làm lại toàn bộ. Mỗi báo cáo thành một JSON trong
+`knowledge/<MÃ>/reports/` gồm khuyến nghị,
 giá mục tiêu, thị giá, upside ghi nhận và upside tự tính, dòng dự phóng theo
 chỉ tiêu, tín hiệu động lực/rủi ro, cấu trúc mục lục và danh sách thiếu dữ
 kiện. Text toàn văn ở `data/text/<MÃ>/` (không commit). PDF scan ít text sẽ
@@ -56,7 +65,8 @@ Phía PHANTICH_COPHIEU_OK lấy gói đầu vào bằng
 
 ## 6. Cập nhật định kỳ
 
-Chạy lại pipeline mỗi tuần hoặc khi có kết quả quý/sự kiện mới. Cache khiến
-lần chạy sau nhanh; brief và hồ sơ giọng văn được sinh lại từ toàn bộ kho,
-nên luôn phản ánh báo cáo mới nhất. Kiểm tra dòng cảnh báo độ mới trong brief
-trước khi dùng lại kết luận cũ.
+Chạy lại pipeline mỗi tuần hoặc khi có kết quả quý/sự kiện mới, thêm
+`--refresh` khi muốn kiểm tra báo cáo mới hơn. Kho đã có được sử dụng lại
+toàn bộ (file, record, text, cache); chỉ phần còn thiếu/chưa từng có mới
+tải và trích xuất. Brief và hồ sơ giọng văn được sinh lại từ toàn bộ kho.
+Kiểm tra dòng cảnh báo độ mới trong brief trước khi dùng lại kết luận cũ.
