@@ -62,11 +62,20 @@ python -m report_intel.cli learn-voice --tickers DHC,BCM
 python -m report_intel.cli brief --tickers DHC,BCM
 ```
 
+**Ưu tiên sử dụng lại dữ liệu đã có (mặc định):** trước khi chạm mạng,
+`download`/`pipeline` kiểm kê kho `data/reports/` + record đã trích xuất
+trong `knowledge/` (khử trùng sha256). Mã đã đủ `--max-per-ticker` thì bỏ
+qua hẳn bước quét nguồn; mã còn thiếu chỉ tải bổ sung phần thiếu. Muốn
+kiểm tra báo cáo mới hơn thì thêm `--refresh` — khi đó vẫn chỉ tải báo cáo
+chưa từng có, báo cáo đã biết bị bỏ qua qua cache/file/manifest.
+`extract` cũng dùng lại JSON + text đã có khi file nguồn không đổi
+(`--force` mới trích xuất lại toàn bộ).
+
 Tùy chọn tải quan trọng: `--lookback-days 365`, `--max-pages 200`,
 `--cache-stop 50` (tự dừng theo cache), `--max-per-ticker 20` (đủ báo cáo/mã
-thì dừng), `--selenium` (click phân trang thật, cần Chrome),
-`--strict-ticker-scan` (mở trang chi tiết mọi báo cáo để xác nhận mã),
-`--all-tickers` (tải mọi mã như bản gốc).
+thì dừng), `--refresh` (quét lại tìm báo cáo mới hơn), `--selenium` (click
+phân trang thật, cần Chrome), `--strict-ticker-scan` (mở trang chi tiết mọi
+báo cáo để xác nhận mã), `--all-tickers` (tải mọi mã như bản gốc).
 
 Pipeline có thêm tầng crawl CTCK theo mã: sau CafeF/Vietstock, mã nào chưa
 đủ `--max-per-ticker` báo cáo (đếm khử trùng sha256) sẽ được bổ sung từ các
@@ -122,10 +131,13 @@ bước viết báo cáo không lệch mục tiêu.
 ## Tự động theo lịch
 
 `.github/workflows/download-and-learn.yml` chạy tay (workflow_dispatch, nhập
-danh sách mã) hoặc theo lịch thứ Hai–thứ Sáu. Workflow tải, trích xuất, học
-giọng văn, tạo brief và đóng gói thành artifact; **không commit file PDF báo
-cáo của bên thứ ba vào repo**. Chạy trên máy cá nhân vẫn là đường chính vì
-Selenium/Chrome và cache SQLite phát huy tốt nhất ở đó.
+danh sách mã) hoặc theo lịch thứ Hai–thứ Sáu. Kho báo cáo/dữ liệu đã có được
+giữ giữa các lần chạy bằng `actions/cache` để sử dụng lại thay vì tải mới
+từ đầu; chạy tay mặc định không refresh, chạy theo lịch có refresh để phát
+hiện báo cáo mới nhưng vẫn bỏ qua báo cáo đã có trong cache. Workflow trích
+xuất, học giọng văn, tạo brief và đóng gói thành artifact; **không commit
+file PDF báo cáo của bên thứ ba vào repo**. Chạy trên máy cá nhân vẫn là
+đường chính vì Selenium/Chrome và cache SQLite phát huy tốt nhất ở đó.
 
 ## Nguyên tắc dữ liệu và giọng văn
 
